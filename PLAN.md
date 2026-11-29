@@ -41,7 +41,7 @@ Endpoint to present: `GET https://www.cyclecalcs.com/v2/moon?lat=51.22&lon=4.40`
 | `phase.illumination_phase_angle_deg` + `bright_limb.orientation_angle_deg` | Direction of sunlight | Moon |
 | `bright_limb.parallactic_angle_deg` | Tilt as seen from here | Moon |
 | `position_geocentric.distance_km` | Size and voice | Moon |
-| `position_topocentric.horizontal.altitude_refracted_deg`, `.compass` | Above or below horizon, where to look | Moon |
+| `position_topocentric.horizontal.altitude_refracted_deg`, `.compass`, `.azimuth_deg` | Above or below horizon, where to look; the compass needle | Moon |
 | `tropical_sign.name` | Symbolic line | Moon |
 | `rise_set.rise`, `rise_set.set` | Tonight's times (either can be absent on a given day) | Almanac |
 | `next_phases[]`: `name`, `instant` | Coming phases | Almanac |
@@ -61,7 +61,10 @@ Gate -> first visit: ritual -> Moon <-> Almanac <-> Chart -> Memory
 
 1. **Gate.** Moon in the dark behind two choices: email or Google. Wrong password gives a clear message. The session survives a restart.
 2. **Moon** (home, first tab). Moon fills the upper screen; one status line below ("Waxing gibbous, 99% lit, east, 26° up"). "Ask the Moon" sits in thumb reach and opens a chat sheet; the Moon stays visible while it answers. Drag turns it, release returns it to the truth. *Data: `/v2/moon`, messages.*
-3. **Almanac** (tab). Tonight's rise and set, next four phases, next eclipse, one piece of folklore for this phase, saved nights. "Save this night" button. *Data: `/v2/moon`, `/v2/eclipses`, nights.*
+   - **The Moon speaks first:** once per opening a scripted greeting (name, nights away, hour, phase temper or "from under the world"). A tap makes it tell one thing (temper, folklore, where to look, distance), the next tap the next. Holding it 1.6 s draws tonight's omen: one per person per night, an image to think about, never a prediction. Scripted, so no AI quota.
+   - **Night dial:** a ruler of nights (30 back, 60 ahead) under the Moon, marked with the quarters and eclipses. Dragging shows that night's real Moon (calculated on the phone), with a haptic tick per night and a firmer one per mark; when it stops, the Moon tells of that night. "Back to tonight" returns to the live data.
+   - **Find it:** a compass (phone held flat) whose needle points to the Moon's azimuth; when aimed, the Moon reacts and says how high to look, or when it rises.
+3. **Almanac** (tab). Tonight's rise and set, next four phases (tap one: the Moon page turns the dial to it), next eclipse, one piece of folklore for this phase. Saved nights form a **book of nights**: each one a small print of that night's Moon, with the first thing the Moon said that night. "Save this night" button. *Data: `/v2/moon`, `/v2/eclipses`, nights, messages.*
 4. **Chart** (tab). Birth-chart wheel and one symbolic reading, kept after it is made. *Data: profile, on-device calculation, readings.*
 5. **Memory** (from Chart). What the Moon remembers, delete one or all, sign out. *Data: memories, profile.*
 
@@ -72,8 +75,9 @@ The first-visit ritual is scripted, not AI: the Moon asks name, birth date, birt
 | | Loading | Empty | Error or offline |
 |---|---|---|---|
 | **Gate** | Button shows progress | n/a | Clear message; input kept |
-| **Moon** | Moon calculated on the phone, "the instrument is being aligned" | Chat: three suggested questions | Saved data under three hours old, with its time; otherwise the calculated Moon, labelled (older data would show the wrong Moon); Retry |
-| **Almanac** | Placeholder lines | "No saved nights yet", with Save | Last saved data and Retry |
+| **Moon** | Moon calculated on the phone, "the instrument is being aligned"; the print comes off the press | Chat: three suggested questions | Saved data under three hours old, with its time; otherwise the calculated Moon, labelled (older data would show the wrong Moon); Retry |
+| **Compass** | "Waking the compass…" | n/a | No permission or no compass: the direction in words |
+| **Almanac** | Placeholder lines | "No saved nights yet", with Save; a night without talk shows only its print | Last saved data and Retry |
 | **Chart** | Wheel outline | Birth details missing: start the ritual. Time unknown: no ascendant or houses | Wheel still shows; reading offers Retry |
 | **Memory** | Placeholder lines | "The Moon knows nothing of you yet" | Retry; nothing looks deleted until it is |
 
@@ -88,7 +92,7 @@ Chosen by the user on 24 November 2026 from mock-ups (A2); reference `videoframe
 - **Colour:** moss `#3C4A2A`, parchment `#ECE4CE`, band `#D5CCB2`, hairline `#BDB397`, ink `#26241E`, dim ink `#5C5543`, alarm `#8A2F1C`.
 - **Type:** Jersey 15 (text and the Moon's words), Jacquard 24 (one- or two-word headings); both OFL.
 - **Tabs:** page tabs at the bottom, the open one joins the paper.
-- **Feel:** slow, quiet motion; light haptic ticks; Reduce Motion respected. Strong contrast, text 16px or larger.
+- **Feel:** slow, quiet motion; light haptic ticks; Reduce Motion respected. Strong contrast, text 16px or larger. The Moon comes off the press line by line when the page opens; turning a page rustles softly (muted with the Moon, silent on silent mode).
 - **Moodboard:** still to be made, beside this file. At least half app UI screens, as the teacher asked.
 
 ## Technology
@@ -139,4 +143,4 @@ Each step is committed on its own and tested on the phone before the next.
 
 ## Next step
 
-All 13 steps and the printed-page look are built. Open: the look on the phone, own voice recordings (synthetic placeholder now), the moodboard and the presentation rehearsal.
+All 13 steps and the printed-page look are built (tag `design-review-1`). Branch `living-almanac` adds the dial, the compass, the speaking Moon, omens and the book of nights; to be tried on the phone before it joins `main`. Open: the look on the phone, own voice recordings (synthetic placeholder now), the moodboard and the presentation rehearsal.

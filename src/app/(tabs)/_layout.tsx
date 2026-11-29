@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Page } from '../../components/Page';
 import { colors, fonts } from '../../theme';
+import { rustle } from '../../voice/page';
 
 type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -31,7 +32,9 @@ function PageTabs({ state, descriptors, emitter, navigateToTab }: BarProps) {
             style={[styles.tab, open && styles.open]}
             onPress={() => {
               const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!open && !event.defaultPrevented) navigateToTab(route.key);
+              if (open || event.defaultPrevented) return;
+              rustle();
+              navigateToTab(route.key);
             }}
             accessibilityRole="tab"
             accessibilityState={{ selected: open }}

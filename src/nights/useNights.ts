@@ -13,8 +13,15 @@ export function nightOf(now = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function firstSentence(text: string): string {
+  const match = text.match(/^.*?[.!?…](?=\s|$)/);
+  const line = (match?.[0] ?? text).trim();
+  return line.length > 90 ? `${line.slice(0, 88).trimEnd()}…` : line;
+}
+
 export function useNights(userId: string) {
   const [nights, setNights] = useState<Night[] | null>(null);
+  const [words, setWords] = useState<Record<string, string>>({}); // night -> the first thing the Moon said
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -26,6 +33,14 @@ export function useNights(userId: string) {
     if (id !== request.current) return;
     if (data) setNights(data);
     setFailed(error !== null);
+    if (!data?.length) return;
+    // optional: a saved night still shows without its words
+    const oldest = data[data.length - 1].local_date;
+    const said = await supabase.from('messages').select('text, created_at').eq('user_id', userId).eq('role', 'moon').gte('created_at', `${oldest}T00:00:00`).order('created_at', { ascending: true }).limit(500);
+    if (id !== request.current || !said.data) return;
+    const first: Record<string, string> = {};
+    for (const m of said.data) first[nightOf(new Date(m.created_at))] ??= firstSentence(m.text);
+    setWords(first);
   }, [userId]);
 
   useEffect(() => {
@@ -60,5 +75,5 @@ export function useNights(userId: string) {
   const remove = (id: string) => change('This night could not be removed.', () => supabase.from('nights').delete().eq('id', id));
 
   const tonight = nights?.find((n) => n.local_date === nightOf()) ?? null;
-  return { nights, tonight, failed, busy, message, load, save, remove };
+  return { nights, words, tonight, failed, busy, message, load, save, remove };
 }

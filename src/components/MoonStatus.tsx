@@ -1,13 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { MoonState, Place, Source } from '../sky/types';
-import { clockTime } from '../sky/when';
+import { clockTime, dayTime } from '../sky/when';
 import { colors, fonts } from '../theme';
 import { Button } from './Button';
 import { Caption, Fact } from './Section';
 
-type Props = { moon: MoonState; source: Source; place: Place; loading: boolean; failed: boolean; onRetry: () => void };
+// elsewhen: the dial shows another moment; the Moon is then calculated, not live
+type Props = { moon: MoonState; source: Source; place: Place; loading: boolean; failed: boolean; onRetry: () => void; elsewhen?: boolean };
 
-function note({ moon, source, place, loading, failed }: Props): string {
+function note({ moon, source, place, loading, failed, elsewhen }: Props): string {
+  if (elsewhen) return `${dayTime(moon.at)}, ${place.name}`;
   if (failed && loading) return 'Trying again…';
   if (failed && source === 'saved') return `No connection. Last seen at ${clockTime(moon.at)}, ${place.name}`;
   if (failed) return `No connection. Calculated on this phone, ${place.name}`;
@@ -16,7 +18,7 @@ function note({ moon, source, place, loading, failed }: Props): string {
 }
 
 export function MoonStatus(props: Props) {
-  const { moon, loading, failed, onRetry } = props;
+  const { moon, loading, failed, onRetry, elsewhen } = props;
   return (
     <View>
       <Caption text={note(props)} />
@@ -30,7 +32,7 @@ export function MoonStatus(props: Props) {
           <Fact>{Math.round(moon.distanceKm / 1000)} thousand km away</Fact>
         </View>
       </View>
-      {failed && <Button label="Retry" onPress={onRetry} busy={loading} />}
+      {failed && !elsewhen && <Button label="Retry" onPress={onRetry} busy={loading} />}
     </View>
   );
 }

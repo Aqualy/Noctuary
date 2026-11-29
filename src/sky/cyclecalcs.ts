@@ -53,6 +53,7 @@ export function toMoonState(moon: unknown, libration: unknown): MoonState {
     librationLat: num(libration, 'data.libration_topocentric.latitude_deg'),
     distanceKm: num(moon, 'data.position_geocentric.distance_km'),
     altitude: num(moon, 'data.position_topocentric.horizontal.altitude_refracted_deg'),
+    azimuth: num(moon, 'data.position_topocentric.horizontal.azimuth_deg'),
     compass: text(moon, 'data.position_topocentric.horizontal.compass'),
     rise: firstTime(moon, 'data.rise_set.rise'),
     set: firstTime(moon, 'data.rise_set.set'),

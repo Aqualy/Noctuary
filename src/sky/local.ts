@@ -43,7 +43,8 @@ function today(observer: Observer, date: Date, direction: 1 | -1): string | null
   return SearchRiseSet(Body.Moon, observer, direction, midnight, 1)?.date.toISOString() ?? null;
 }
 
-export function calculateMoon(place: Place, date = new Date()): MoonState {
+// quick: leaves out rise, set and coming phases (searches), for the night dial
+export function calculateMoon(place: Place, date = new Date(), quick = false): MoonState {
   const observer = new Observer(place.lat, place.lon, 0);
   const j2000 = Equator(Body.Moon, date, observer, false, true);
   const sun = Equator(Body.Sun, date, observer, false, true);
@@ -70,10 +71,11 @@ export function calculateMoon(place: Place, date = new Date()): MoonState {
     librationLon: libration.elon,
     librationLat: libration.elat,
     distanceKm: GeoMoon(date).Length() * KM_PER_AU,
-    rise: today(observer, date, 1),
-    set: today(observer, date, -1),
-    next: nextPhases(date),
+    rise: quick ? null : today(observer, date, 1),
+    set: quick ? null : today(observer, date, -1),
+    next: quick ? [] : nextPhases(date),
     altitude: horizon.altitude,
+    azimuth: mod(horizon.azimuth, 360),
     compass: COMPASS[Math.round(mod(horizon.azimuth, 360) / 22.5) % 16],
   };
 }

@@ -8,7 +8,7 @@ import type { MoonState, Place, Source } from './types';
 const REFRESH_MS = 5 * 60 * 1000;
 const MAX_SAVED_AGE_MS = 3 * 60 * 60 * 1000; // older data would show the wrong Moon
 
-const cacheKey = (place: Place) => `moon2:${place.lat},${place.lon}`;
+const cacheKey = (place: Place) => `moon3:${place.lat},${place.lon}`;
 
 async function readSaved(place: Place): Promise<MoonState | null> {
   try {

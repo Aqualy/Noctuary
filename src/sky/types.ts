@@ -14,6 +14,7 @@ export type MoonState = {
   librationLat: number;
   distanceKm: number; // geocentric
   altitude: number;
+  azimuth: number; // degrees from north through east
   compass: string;
   rise: string | null; // ISO, today; the Moon does not rise or set every day
   set: string | null;

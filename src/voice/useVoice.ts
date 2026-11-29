@@ -7,7 +7,7 @@ import { utter } from './lexicon';
 import { hush, play } from './player';
 
 const STAY_MS = 5000; // the last words remain readable
-const MUTED = 'voice:muted';
+export const MUTED = 'voice:muted';
 
 // volume 0..1: the nearer the Moon, the louder
 export function useVoice(clock: SharedValue<number>, volume: number) {

@@ -1,14 +1,30 @@
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
+import { useMemo } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../../auth/SessionProvider';
 import { Button } from '../../components/Button';
+import { Glyph } from '../../components/NightDial';
 import { Fact, Section, Words } from '../../components/Section';
+import { MoonStamp } from '../../moon/MoonStamp';
 import { useNights, type Night } from '../../nights/useNights';
 import { folkloreFor } from '../../sky/folklore';
+import { calculateMoon } from '../../sky/local';
+import { sunVector, trueTurn } from '../../sky/pose';
 import { useSharedMoon } from '../../sky/MoonProvider';
 import { useEclipses } from '../../sky/useEclipses';
 import { clockTime, day, dayTime } from '../../sky/when';
 import { colors, fonts } from '../../theme';
+
+const KIND: Record<string, 'new' | 'first' | 'full' | 'last'> = { 'New Moon': 'new', 'First Quarter': 'first', 'Full Moon': 'full', 'Last Quarter': 'last' };
+const STAMP = 104;
+
+// the Moon as it stood at ten in the evening of that night
+function lookOf(localDate: string, place: { name: string; lat: number; lon: number }) {
+  const [y, m, d] = localDate.split('-').map(Number);
+  const moon = calculateMoon(place, new Date(y, m - 1, d, 22), true);
+  return { sun: sunVector(moon), turn: trueTurn(moon) };
+}
 
 export default function AlmanacScreen() {
   const { session } = useSession();
@@ -18,7 +34,8 @@ export default function AlmanacScreen() {
 function Almanac({ userId }: { userId: string }) {
   const { moon, source, failed, loading, place, refresh } = useSharedMoon();
   const { eclipses, failed: noEclipses, load: loadEclipses } = useEclipses();
-  const { nights, tonight, failed: noNights, busy, message, load, save, remove } = useNights(userId);
+  const { nights, words, tonight, failed: noNights, busy, message, load, save, remove } = useNights(userId);
+  const looks = useMemo(() => new Map((nights ?? []).map((n) => [n.id, lookOf(n.local_date, place)])), [nights, place]);
 
   const head = (
     <View>
@@ -38,15 +55,21 @@ function Almanac({ userId }: { userId: string }) {
       </Section>
       <Image style={styles.picture} source={require('../../../assets/images/eye.png')} contentFit="cover" accessible={false} />
 
-      <Section title="Coming phases">
-        <View style={styles.padded}>
-          {moon.next.map((p) => (
-            <View key={p.at} style={styles.row}>
-              <Text style={styles.text}>*{p.name}</Text>
-              <Text style={styles.text}>{dayTime(p.at)}</Text>
-            </View>
-          ))}
-        </View>
+      <Section title="Coming phases: tap to see">
+        {moon.next.map((p) => (
+          <Pressable
+            key={p.at}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            onPress={() => router.navigate({ pathname: '/', params: { at: p.at } })}
+            accessibilityRole="button"
+            accessibilityLabel={`${p.name}, ${dayTime(p.at)}`}
+            accessibilityHint="Shows that night on the Moon page"
+          >
+            {KIND[p.name] && <Glyph kind={KIND[p.name]} size={16} />}
+            <Text style={[styles.text, styles.grow]}>{p.name}</Text>
+            <Text style={styles.text}>{dayTime(p.at)}</Text>
+          </Pressable>
+        ))}
       </Section>
 
       <Section title={`Told of the ${moon.phaseName}`}>
@@ -74,7 +97,7 @@ function Almanac({ userId }: { userId: string }) {
         <Words dim>Not every eclipse can be seen from {place.name}.</Words>
       </Section>
 
-      <Section title="Your nights">
+      <Section title="Your book of nights">
         {message && <Words alarm>{message}</Words>}
         {nights !== null && !tonight && <Button label="Save this night" onPress={() => save(moon)} busy={busy} mark="+" />}
         {noNights && (
@@ -84,19 +107,22 @@ function Almanac({ userId }: { userId: string }) {
           </>
         )}
         {nights === null && !noNights && <ActivityIndicator style={styles.wait} color={colors.ink} />}
-        {nights?.length === 0 && <Words>No saved nights yet.</Words>}
+        {nights?.length === 0 && <Words>No saved nights yet. Each night you save is printed here, with what the Moon told you.</Words>}
       </Section>
     </View>
   );
 
-  const row = ({ item }: { item: Night }) => {
+  // a page of the book: the night's own Moon, its date, and the first thing the Moon said
+  const print = ({ item, index }: { item: Night; index: number }) => {
     const name = item.id === tonight?.id ? 'Tonight' : day(item.local_date);
+    const look = looks.get(item.id);
+    const said = words[item.local_date];
     return (
-      <View style={styles.night}>
-        <View style={styles.half}>
-          <Fact>{name}</Fact>
-          <Text style={styles.detail}>{item.phase}, {Math.round(item.illumination)}% lit</Text>
-        </View>
+      <View style={[styles.print, index % 2 === 1 && styles.printRight]} accessible accessibilityLabel={`${name}, ${item.phase}, ${Math.round(item.illumination)} percent lit${said ? `. The Moon said: ${said}` : ''}`}>
+        {look && <MoonStamp sun={look.sun} turn={look.turn} size={STAMP} />}
+        <Text style={styles.printName}>{name}</Text>
+        <Text style={styles.detail}>{item.phase}, {Math.round(item.illumination)}%</Text>
+        {said && <Text style={styles.said}>“{said}”</Text>}
         <Pressable style={styles.remove} onPress={() => remove(item.id)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Remove ${name}`}>
           <Text style={styles.removeText}>Remove</Text>
         </Pressable>
@@ -104,7 +130,7 @@ function Almanac({ userId }: { userId: string }) {
     );
   };
 
-  return <FlatList style={styles.screen} data={nights ?? []} keyExtractor={(n) => n.id} renderItem={row} ListHeaderComponent={head} contentContainerStyle={styles.end} />;
+  return <FlatList style={styles.screen} data={nights ?? []} keyExtractor={(n) => n.id} renderItem={print} numColumns={2} ListHeaderComponent={head} contentContainerStyle={styles.end} />;
 }
 
 const styles = StyleSheet.create({
@@ -114,12 +140,16 @@ const styles = StyleSheet.create({
   half: { flex: 1 },
   right: { borderLeftWidth: 2, borderColor: colors.line },
   picture: { width: '100%', aspectRatio: 1050 / 294 },
-  padded: { paddingHorizontal: 14, paddingVertical: 6 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+  row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderBottomWidth: 2, borderColor: colors.line },
+  pressed: { backgroundColor: colors.band },
+  grow: { flex: 1, textDecorationLine: 'underline' },
   text: { color: colors.ink, fontFamily: fonts.body, fontSize: 22, lineHeight: 28 },
   wait: { padding: 16 },
-  night: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: 2, borderColor: colors.line },
-  detail: { color: colors.dim, fontFamily: fonts.body, fontSize: 19, paddingHorizontal: 14, paddingBottom: 6, marginTop: -6 },
+  print: { flex: 1 / 2, alignItems: 'center', paddingTop: 12, paddingHorizontal: 8, borderBottomWidth: 2, borderColor: colors.line },
+  printRight: { borderLeftWidth: 2 },
+  printName: { color: colors.ink, fontFamily: fonts.title, fontSize: 26, lineHeight: 30, marginTop: 4, textAlign: 'center' },
+  detail: { color: colors.dim, fontFamily: fonts.body, fontSize: 18, textAlign: 'center' },
+  said: { color: colors.ink, fontFamily: fonts.body, fontSize: 18, lineHeight: 21, textAlign: 'center', marginTop: 4 },
   remove: { minHeight: 48, minWidth: 80, alignItems: 'center', justifyContent: 'center' },
   removeText: { color: colors.ink, fontFamily: fonts.body, fontSize: 20, textDecorationLine: 'underline' },
 });
