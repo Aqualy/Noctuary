@@ -4,7 +4,7 @@ import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
-import { useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSession } from '../../auth/SessionProvider';
 import { useChat } from '../../chat/useChat';
@@ -13,8 +13,7 @@ import { ChatSheet } from '../../components/ChatSheet';
 import { MoonFinder } from '../../components/MoonFinder';
 import { MoonStatus } from '../../components/MoonStatus';
 import { DIAL_MAX, DIAL_MIN, NightDial } from '../../components/NightDial';
-import { PrintReveal } from '../../components/PrintReveal';
-import { MoonPrintCanvas } from '../../moon/MoonPrintCanvas';
+import { MoonSlot, useMoonLook } from '../../moon/MoonStage';
 import { useMoonTouch } from '../../moon/useMoonTouch';
 import { useSlowPhone } from '../../moon/useSlowPhone';
 import { nightOf } from '../../nights/useNights';
@@ -158,7 +157,7 @@ function Night({ userId }: { userId: string }) {
   }, [moon, say]);
 
   const face = mood ?? (chat.thinking || gathering ? 'stern' : noticing ? 'wonder' : 'calm');
-  const canvas = { turn, gaze, speech, clock, sun, mood: face, ...size };
+  useMoonLook({ turn, gaze, speech, clock, sun, mood: face, lowQuality: slow }); // drawn by the stage, above all tabs
 
   return (
     <View style={styles.fill}>
@@ -174,13 +173,16 @@ function Night({ userId }: { userId: string }) {
           onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && onOmen()}
           accessibilityLabel={`The Moon, ${shown.phaseName}, ${Math.round(shown.illumination)} percent lit`}
         >
-          {focused && size.width > 0 && size.height > 0 && <MoonPrintCanvas {...canvas} lowQuality={slow} />}
-          <PrintReveal />
+          <MoonSlot style={styles.slot} />
         </View>
       </GestureDetector>
-      {subtitle !== '' && <Text style={styles.subtitle} accessibilityLiveRegion="polite">{subtitle}</Text>}
+      {subtitle !== '' && (
+        <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(400)}>
+          <Text style={styles.subtitle} accessibilityLiveRegion="polite">{subtitle}</Text>
+        </Animated.View>
+      )}
       {chatting ? (
-        <View style={styles.chat}>
+        <Animated.View style={styles.chat} entering={FadeInDown.duration(320)}>
           <ChatSheet
             chat={chat}
             muted={muted}
@@ -190,26 +192,30 @@ function Night({ userId }: { userId: string }) {
               stop();
             }}
           />
-        </View>
+        </Animated.View>
       ) : finding ? (
-        <MoonFinder moon={moon} onFound={onFound} onClose={() => setFinding(false)} />
+        <Animated.View entering={FadeInDown.duration(320)}>
+          <MoonFinder moon={moon} onFound={onFound} onClose={() => setFinding(false)} />
+        </Animated.View>
       ) : (
-        <>
+        <Animated.View entering={FadeIn.duration(300)}>
           <NightDial offset={offset} now={base} marks={marks} onStep={setDays} onRest={rest} label={elsewhen ? `${Math.round(days)} nights from now` : 'Tonight'} />
           <MoonStatus moon={shown} source={source} place={place} loading={loading} failed={failed} onRetry={refresh} elsewhen={elsewhen} />
           {elsewhen ? (
-            <Button label="Back to tonight" onPress={back} mark="←" />
+            <Animated.View key="back" entering={FadeIn.duration(220)}>
+              <Button label="Back to tonight" onPress={back} mark="←" />
+            </Animated.View>
           ) : (
-            <View style={styles.actions}>
+            <Animated.View key="actions" style={styles.actions} entering={FadeIn.duration(220)}>
               <View style={styles.ask}>
                 <Button label="Ask the Moon" onPress={() => setChatting(true)} mark="→" />
               </View>
               <View style={styles.find}>
                 <Button label="Find it" onPress={() => setFinding(true)} />
               </View>
-            </View>
+            </Animated.View>
           )}
-        </>
+        </Animated.View>
       )}
     </View>
   );
@@ -218,6 +224,7 @@ function Night({ userId }: { userId: string }) {
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.paper },
   moon: { flex: 1, minHeight: 120 },
+  slot: { flex: 1 },
   subtitle: { color: colors.ink, fontFamily: fonts.body, fontSize: 27, lineHeight: 30, textAlign: 'center', paddingHorizontal: 18, paddingBottom: 10 },
   chat: { flex: 1.1 },
   actions: { flexDirection: 'row' },

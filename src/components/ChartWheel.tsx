@@ -1,8 +1,9 @@
-import { Canvas, Circle, Group, Image, Line, Skia, TileMode, FilterMode, MipmapMode, Paint, useImage, vec } from '@shopify/react-native-skia';
+import { Canvas, Circle, Group, Line, Skia, TileMode, FilterMode, MipmapMode, Paint, vec } from '@shopify/react-native-skia';
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Chart } from '../sky/chart';
 import { SIGNS, signOf } from '../sky/chart';
+import { MoonSlot } from '../moon/MoonStage';
 import { colors } from '../theme';
 
 const PLAIN = '︎'; // the plain glyph instead of an emoji
@@ -13,7 +14,6 @@ export const PLANET_GLYPHS: Record<string, string> = {
 export const plain = (glyph: string) => glyph + PLAIN;
 
 const RING = 40;
-const nearest = { filter: FilterMode.Nearest, mipmap: MipmapMode.None };
 
 type Placed = { glyph: string; angle: number; ring: number; key: string };
 
@@ -45,7 +45,6 @@ function useDots() {
 }
 
 export function ChartWheel({ chart, size }: { chart: Chart; size: number }) {
-  const moon = useImage(require('../../assets/images/moon-print.png'));
   const dots = useDots();
   const r = size / 2;
   const start = chart.ascendant === null ? 0 : Math.floor(chart.ascendant / 30) * 30; // the rising sign starts on the left
@@ -85,9 +84,9 @@ export function ChartWheel({ chart, size }: { chart: Chart; size: number }) {
           const m = at(i * 30 + 15, r - RING / 2 - 1);
           return <Circle key={s} cx={m.x} cy={m.y} r={14} color={colors.paper} />;
         })}
-        {moon && <Image image={moon} x={r - face / 2} y={r - face / 2} width={face} height={face} fit="fill" sampling={nearest} />}
         {chart.ascendant !== null && <Circle c={vec(at(chart.ascendant, r - RING).x, at(chart.ascendant, r - RING).y)} r={6} color={colors.ink} />}
       </Canvas>
+      <MoonSlot scroll="chart" style={{ position: 'absolute', left: r - face / 2, top: r - face / 2, width: face, height: face }} />
       {SIGNS.map((s, i) => glyph(s, SIGN_GLYPHS[i], i * 30 + 15, r - RING / 2 - 1, styles.sign))}
       {place(chart).map((p) => glyph(p.key, p.glyph, p.angle, r - RING - 18 - p.ring * 25, styles.planet))}
     </View>

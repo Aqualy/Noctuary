@@ -1,11 +1,12 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
 import { useSession } from '../../auth/SessionProvider';
 import { Button } from '../../components/Button';
 import { Glyph } from '../../components/NightDial';
 import { Fact, Section, Words } from '../../components/Section';
+import { MoonSlot, useScrollOf } from '../../moon/MoonStage';
 import { MoonStamp } from '../../moon/MoonStamp';
 import { useNights, type Night } from '../../nights/useNights';
 import { folkloreFor } from '../../sky/folklore';
@@ -35,16 +36,20 @@ function Almanac({ userId }: { userId: string }) {
   const { moon, source, failed, loading, place, refresh } = useSharedMoon();
   const { eclipses, failed: noEclipses, load: loadEclipses } = useEclipses();
   const { nights, words, tonight, failed: noNights, busy, message, load, save, remove } = useNights(userId);
+  const scrollY = useScrollOf('almanac');
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
   const looks = useMemo(() => new Map((nights ?? []).map((n) => [n.id, lookOf(n.local_date, place)])), [nights, place]);
 
   const head = (
     <View>
       <Section title={`Today, ${place.name}`}>
         <View style={styles.columns}>
-          <View style={styles.half}>
-            <Fact>{moon.rise ? `Rises ${clockTime(moon.rise)}` : 'Does not rise today'}</Fact>
-          </View>
+          <MoonSlot scroll="almanac" style={styles.moon} />
           <View style={[styles.half, styles.right]}>
+            <Text style={styles.phase}>{moon.phaseName}</Text>
+            <Fact>{moon.rise ? `Rises ${clockTime(moon.rise)}` : 'Does not rise today'}</Fact>
             <Fact>{moon.set ? `Sets ${clockTime(moon.set)}` : 'Does not set today'}</Fact>
           </View>
         </View>
@@ -53,7 +58,6 @@ function Almanac({ userId }: { userId: string }) {
         )}
         {failed && <Button label="Retry" onPress={refresh} busy={loading} />}
       </Section>
-      <Image style={styles.picture} source={require('../../../assets/images/eye.png')} contentFit="cover" accessible={false} />
 
       <Section title="Coming phases: tap to see">
         {moon.next.map((p) => (
@@ -130,16 +134,17 @@ function Almanac({ userId }: { userId: string }) {
     );
   };
 
-  return <FlatList style={styles.screen} data={nights ?? []} keyExtractor={(n) => n.id} renderItem={print} numColumns={2} ListHeaderComponent={head} contentContainerStyle={styles.end} />;
+  return <Animated.FlatList style={styles.screen} onScroll={onScroll} scrollEventThrottle={16} data={nights ?? []} keyExtractor={(n) => n.id} renderItem={print} numColumns={2} ListHeaderComponent={head} contentContainerStyle={styles.end} />;
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   end: { paddingBottom: 24 },
-  columns: { flexDirection: 'row' },
+  columns: { flexDirection: 'row', alignItems: 'stretch' },
   half: { flex: 1 },
   right: { borderLeftWidth: 2, borderColor: colors.line },
-  picture: { width: '100%', aspectRatio: 1050 / 294 },
+  moon: { width: 132, height: 132, margin: 6 },
+  phase: { color: colors.ink, fontFamily: fonts.title, fontSize: 30, lineHeight: 34, paddingHorizontal: 14, paddingTop: 8 },
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderBottomWidth: 2, borderColor: colors.line },
   pressed: { backgroundColor: colors.band },
   grow: { flex: 1, textDecorationLine: 'underline' },

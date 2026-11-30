@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Page } from '../../components/Page';
 import { colors, fonts } from '../../theme';
-import { rustle } from '../../voice/page';
+import { MoonStageProvider } from '../../moon/MoonStage';
+
+const TAB_HEIGHT = 52;
 
 type BarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
@@ -32,9 +34,7 @@ function PageTabs({ state, descriptors, emitter, navigateToTab }: BarProps) {
             style={[styles.tab, open && styles.open]}
             onPress={() => {
               const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (open || event.defaultPrevented) return;
-              rustle();
-              navigateToTab(route.key);
+              if (!open && !event.defaultPrevented) navigateToTab(route.key);
             }}
             accessibilityRole="tab"
             accessibilityState={{ selected: open }}
@@ -52,18 +52,24 @@ function PageTabs({ state, descriptors, emitter, navigateToTab }: BarProps) {
 export default function TabsLayout() {
   return (
     <Page>
-      <Tabs tabBar={(props) => <PageTabs {...props} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.paper } }}>
-        <Tabs.Screen name="index" options={{ title: 'Moon' }} />
-        <Tabs.Screen name="almanac" options={{ title: 'Almanac' }} />
-        <Tabs.Screen name="chart" options={{ title: 'Chart' }} />
-      </Tabs>
+      <MoonStageProvider bottom={TAB_HEIGHT}>
+        <Tabs
+          tabBar={(props) => <PageTabs {...props} />}
+          // all pages are made at once, so a tab opens without waiting; pages cross-fade under the gliding Moon
+          screenOptions={{ headerShown: false, lazy: false, animation: 'fade', sceneStyle: { backgroundColor: colors.paper } }}
+        >
+          <Tabs.Screen name="index" options={{ title: 'Moon' }} />
+          <Tabs.Screen name="almanac" options={{ title: 'Almanac' }} />
+          <Tabs.Screen name="chart" options={{ title: 'Chart' }} />
+        </Tabs>
+      </MoonStageProvider>
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', backgroundColor: colors.band },
-  tab: { minHeight: 52, paddingHorizontal: 16, justifyContent: 'center', borderTopWidth: 2, borderColor: colors.line },
+  tab: { minHeight: TAB_HEIGHT, paddingHorizontal: 16, justifyContent: 'center', borderTopWidth: 2, borderColor: colors.line },
   open: { backgroundColor: colors.paper, borderTopColor: colors.paper },
   rest: { flex: 1, borderTopWidth: 2, borderColor: colors.line },
   label: { color: colors.dim, fontFamily: fonts.body, fontSize: 20 },

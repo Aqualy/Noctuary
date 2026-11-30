@@ -25,7 +25,7 @@ half4 main(float2 xy) {
   float unit = 0.5 * min(uRes.x, uRes.y) * uRadius;
   float2 s = (xy - 0.5 * uRes) / unit;
   float r = length(s);
-  if (r >= 1.0) { return half4(half3(paper), 1.0); }
+  if (r >= 1.0) { return half4(0.0); } // transparent around the Moon: it floats over the page
 
   float l = dot(float3(moonColor(xy, 0.02).rgb), float3(0.299, 0.587, 0.114));
   float t = clamp((l - 0.07) / 0.80, 0.0, 1.0);

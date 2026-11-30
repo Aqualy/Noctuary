@@ -44,6 +44,7 @@ function render(maps: { pack: SkImage; normal: SkImage }, sun: Props['sun'], tur
   const children = [maps.pack, maps.normal].map((m) => m.makeShaderOptions(TileMode.Clamp, TileMode.Clamp, FilterMode.Linear, MipmapMode.None));
   const paint = Skia.Paint();
   paint.setShader(effect.makeShaderWithChildren(flat, children));
+  surface.getCanvas().clear(Skia.Color('transparent'));
   surface.getCanvas().drawPaint(paint);
   surface.flush();
   return surface.makeImageSnapshot().makeNonTextureImage(); // drawable in another canvas

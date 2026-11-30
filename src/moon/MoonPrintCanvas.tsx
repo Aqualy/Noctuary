@@ -13,6 +13,7 @@ const names = Array.from({ length: effect.getUniformCount() }, (_, i) => effect.
 const nearest = { filter: FilterMode.Nearest, mipmap: MipmapMode.None };
 
 const DOT = 1.34; // points
+const CLEAR = Skia.Color('transparent');
 
 export function MoonPrintCanvas({ sun, width, height, lowQuality = false, ...rest }: MoonProps) {
   const packImage = useImage(require('../../assets/moon/moon-pack-low.jpg'));
@@ -61,7 +62,9 @@ export function MoonPrintCanvas({ sun, width, height, lowQuality = false, ...res
     }
     const paint = Skia.Paint();
     paint.setShader(effect.makeShaderWithChildren(flat, maps));
-    target.getCanvas().drawPaint(paint);
+    const canvas = target.getCanvas();
+    canvas.clear(CLEAR);
+    canvas.drawPaint(paint);
     target.flush();
     return target.makeImageSnapshot();
   });

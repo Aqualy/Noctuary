@@ -1,11 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
 import { useSession } from '../../auth/SessionProvider';
 import { Button } from '../../components/Button';
 import { ChartWheel, plain, PLANET_GLYPHS } from '../../components/ChartWheel';
 import { Caption, Fact, Section, Words } from '../../components/Section';
 import { useProfile } from '../../profile/ProfileProvider';
+import { MoonSlot, useScrollOf } from '../../moon/MoonStage';
 import { useChart } from '../../profile/useChart';
 import { useReading } from '../../profile/useReading';
 import { signOf, type Chart } from '../../sky/chart';
@@ -17,21 +19,28 @@ export default function ChartScreen() {
   const { answers, askAgain } = useProfile();
   const { chart, hash } = useChart();
   const router = useRouter();
+  const scrollY = useScrollOf('chart');
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.value = e.contentOffset.y;
+  });
   if (!session) return null;
 
   const about = [answers?.name, answers?.birth_date ? day(answers.birth_date) : null, answers?.birth_place?.split(',')[0]].filter(Boolean).join(', ');
   return (
-    <ScrollView style={styles.screen}>
+    <Animated.ScrollView style={styles.screen} onScroll={onScroll} scrollEventThrottle={16}>
       <Caption text={chart ? about : 'Chart'} />
       {chart ? (
         <Filled chart={chart} hash={hash} userId={session.user.id} />
       ) : (
-        <Words>The Moon does not know your birth date yet, so there is no chart to draw.</Words>
+        <>
+          <MoonSlot scroll="chart" style={styles.waiting} />
+          <Words>The Moon does not know your birth date yet, so there is no chart to draw.</Words>
+        </>
       )}
       <Button label={chart ? 'Change birth details' : 'Tell the Moon'} onPress={askAgain} mark="→" />
       <Button label="What the Moon remembers" onPress={() => router.push('/memory')} mark="→" />
       <View style={styles.end} />
-    </ScrollView>
+    </Animated.ScrollView>
   );
 }
 
@@ -107,4 +116,5 @@ const styles = StyleSheet.create({
   glyph: { color: colors.ink, fontSize: 18, width: 24 },
   name: { color: colors.ink, fontFamily: fonts.body, fontSize: 21, flex: 1 },
   end: { height: 24 },
+  waiting: { width: 160, height: 160, alignSelf: 'center', marginTop: 16 },
 });
