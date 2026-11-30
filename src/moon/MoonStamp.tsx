@@ -9,7 +9,7 @@ import { MOON_PRINT_SKSL } from './moonPrintShader';
 const effect = Skia.RuntimeEffect.Make(MOON_PRINT_SKSL)!;
 const names = Array.from({ length: effect.getUniformCount() }, (_, i) => effect.getUniformName(i));
 const nearest = { filter: FilterMode.Nearest, mipmap: MipmapMode.None };
-const DOT = 1.34; // points, as on the big Moon
+const DOTS = 290; // dots across, as on the big Moon: a small print is as fine as a large one
 
 type Props = { sun: [number, number, number]; turn: [number, number, number]; size: number };
 
@@ -52,7 +52,7 @@ function render(maps: { pack: SkImage; normal: SkImage }, sun: Props['sun'], tur
 
 export function MoonStamp({ sun, turn, size }: Props) {
   const maps = useMaps();
-  const dot = PixelRatio.roundToNearestPixel(DOT);
+  const dot = Math.max(1 / PixelRatio.get(), PixelRatio.roundToNearestPixel(size / DOTS));
   const dots = Math.ceil(size / dot);
   const image = useMemo(() => (maps ? render(maps, sun, turn, dots) : null), [maps, sun, turn, dots]); // keep sun and turn stable
 

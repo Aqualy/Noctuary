@@ -15,14 +15,15 @@ const nearest = { filter: FilterMode.Nearest, mipmap: MipmapMode.None };
 const DOT = 1.34; // points
 const CLEAR = Skia.Color('transparent');
 
-export function MoonPrintCanvas({ sun, width, height, lowQuality = false, ...rest }: MoonProps) {
+// dot: size of one printed dot in points (default 1.34); at least one device pixel
+export function MoonPrintCanvas({ sun, width, height, lowQuality = false, dot = DOT, ...rest }: MoonProps & { dot?: number }) {
   const packImage = useImage(require('../../assets/moon/moon-pack-low.jpg'));
   const normalImage = useImage(require('../../assets/moon/moon-normal-low.jpg'));
   const moonPose = useMoonPose(rest);
   const surface = useSharedValue<SkSurface | null>(null);
 
   // whole device pixels per printed dot, so every dot is equally large
-  const size = PixelRatio.roundToNearestPixel(lowQuality ? DOT * 1.5 : DOT);
+  const size = Math.max(1 / PixelRatio.get(), PixelRatio.roundToNearestPixel(lowQuality ? dot * 1.5 : dot));
   const w = Math.ceil(width / size);
   const h = Math.ceil(height / size);
 

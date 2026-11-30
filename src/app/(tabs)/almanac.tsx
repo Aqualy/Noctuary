@@ -46,10 +46,10 @@ function Almanac({ userId }: { userId: string }) {
     <View>
       <Section title={`Today, ${place.name}`}>
         <View style={styles.columns}>
-          <MoonSlot scroll="almanac" style={styles.moon} />
-          <View style={[styles.half, styles.right]}>
-            <Text style={styles.phase}>{moon.phaseName}</Text>
+          <View style={styles.half}>
             <Fact>{moon.rise ? `Rises ${clockTime(moon.rise)}` : 'Does not rise today'}</Fact>
+          </View>
+          <View style={[styles.half, styles.right]}>
             <Fact>{moon.set ? `Sets ${clockTime(moon.set)}` : 'Does not set today'}</Fact>
           </View>
         </View>
@@ -58,6 +58,7 @@ function Almanac({ userId }: { userId: string }) {
         )}
         {failed && <Button label="Retry" onPress={refresh} busy={loading} />}
       </Section>
+      <MoonSlot scroll="almanac" fit="eyes" style={styles.picture} />
 
       <Section title="Coming phases: tap to see">
         {moon.next.map((p) => (
@@ -140,11 +141,10 @@ function Almanac({ userId }: { userId: string }) {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   end: { paddingBottom: 24 },
-  columns: { flexDirection: 'row', alignItems: 'stretch' },
+  columns: { flexDirection: 'row' },
   half: { flex: 1 },
   right: { borderLeftWidth: 2, borderColor: colors.line },
-  moon: { width: 132, height: 132, margin: 6 },
-  phase: { color: colors.ink, fontFamily: fonts.title, fontSize: 30, lineHeight: 34, paddingHorizontal: 14, paddingTop: 8 },
+  picture: { width: '100%', aspectRatio: 1050 / 294 }, // the Moon's eyes, close up
   row: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, borderBottomWidth: 2, borderColor: colors.line },
   pressed: { backgroundColor: colors.band },
   grow: { flex: 1, textDecorationLine: 'underline' },
