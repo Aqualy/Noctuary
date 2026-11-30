@@ -20,7 +20,7 @@ export type Fit = 'whole' | 'eyes';
 // the eyes close-up, an enlarged detail of the print. Rounded to whole device pixels, so all dots are equal.
 const DOT = 1.34;
 const SMALL_DOTS = 220; // below this many dots across, a small Moon gets smaller dots
-const EYES_DOTS = 105; // dots across the close-up's width
+const EYES_DOTS = 180; // dots across the close-up's width: fewer and the eyes can no longer be read
 const EYES_SPAN = 0.58; // the close-up shows this part of the Moon's width
 const EYES_UP = 0.295 * 0.94; // eye line above the centre, in half Moon sides (shader: eye centre y, uRadius)
 const GLIDE_MS = 170; // time constant: most of the way in about half a second
