@@ -86,7 +86,7 @@ export function ChartWheel({ chart, size }: { chart: Chart; size: number }) {
         })}
         {chart.ascendant !== null && <Circle c={vec(at(chart.ascendant, r - RING).x, at(chart.ascendant, r - RING).y)} r={6} color={colors.ink} />}
       </Canvas>
-      <MoonSlot scroll="chart" style={{ position: 'absolute', left: r - face / 2, top: r - face / 2, width: face, height: face }} />
+      <MoonSlot style={{ position: 'absolute', left: r - face / 2, top: r - face / 2, width: face, height: face }} />
       {SIGNS.map((s, i) => glyph(s, SIGN_GLYPHS[i], i * 30 + 15, r - RING / 2 - 1, styles.sign))}
       {place(chart).map((p) => glyph(p.key, p.glyph, p.angle, r - RING - 18 - p.ring * 25, styles.planet))}
     </View>

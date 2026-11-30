@@ -1,12 +1,11 @@
 import { router } from 'expo-router';
 import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../../auth/SessionProvider';
 import { Button } from '../../components/Button';
 import { Glyph } from '../../components/NightDial';
 import { Fact, Section, Words } from '../../components/Section';
-import { MoonSlot, useScrollOf } from '../../moon/MoonStage';
+import { MoonSlot, useMoonRemeasure } from '../../moon/MoonStage';
 import { MoonStamp } from '../../moon/MoonStamp';
 import { useNights, type Night } from '../../nights/useNights';
 import { folkloreFor } from '../../sky/folklore';
@@ -36,10 +35,7 @@ function Almanac({ userId }: { userId: string }) {
   const { moon, source, failed, loading, place, refresh } = useSharedMoon();
   const { eclipses, failed: noEclipses, load: loadEclipses } = useEclipses();
   const { nights, words, tonight, failed: noNights, busy, message, load, save, remove } = useNights(userId);
-  const scrollY = useScrollOf('almanac');
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
+  const remeasure = useMoonRemeasure(); // after a scroll, the next glide starts from where the eyes are now
   const looks = useMemo(() => new Map((nights ?? []).map((n) => [n.id, lookOf(n.local_date, place)])), [nights, place]);
 
   const head = (
@@ -58,7 +54,7 @@ function Almanac({ userId }: { userId: string }) {
         )}
         {failed && <Button label="Retry" onPress={refresh} busy={loading} />}
       </Section>
-      <MoonSlot scroll="almanac" fit="eyes" style={styles.picture} />
+      <MoonSlot fit="eyes" style={styles.picture} />
 
       <Section title="Coming phases: tap to see">
         {moon.next.map((p) => (
@@ -135,7 +131,7 @@ function Almanac({ userId }: { userId: string }) {
     );
   };
 
-  return <Animated.FlatList style={styles.screen} onScroll={onScroll} scrollEventThrottle={16} data={nights ?? []} keyExtractor={(n) => n.id} renderItem={print} numColumns={2} ListHeaderComponent={head} contentContainerStyle={styles.end} />;
+  return <FlatList style={styles.screen} onScrollEndDrag={remeasure} onMomentumScrollEnd={remeasure} data={nights ?? []} keyExtractor={(n) => n.id} renderItem={print} numColumns={2} ListHeaderComponent={head} contentContainerStyle={styles.end} />;
 }
 
 const styles = StyleSheet.create({

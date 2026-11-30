@@ -13,6 +13,7 @@ import { ChatSheet } from '../../components/ChatSheet';
 import { MoonFinder } from '../../components/MoonFinder';
 import { MoonStatus } from '../../components/MoonStatus';
 import { DIAL_MAX, DIAL_MIN, NightDial } from '../../components/NightDial';
+import { PrintReveal } from '../../components/PrintReveal';
 import { MoonSlot, useMoonLook } from '../../moon/MoonStage';
 import { useMoonTouch } from '../../moon/useMoonTouch';
 import { useSlowPhone } from '../../moon/useSlowPhone';
@@ -173,7 +174,9 @@ function Night({ userId }: { userId: string }) {
           onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && onOmen()}
           accessibilityLabel={`The Moon, ${shown.phaseName}, ${Math.round(shown.illumination)} percent lit`}
         >
-          <MoonSlot style={styles.slot} />
+          <MoonSlot style={styles.slot}>
+            <PrintReveal />
+          </MoonSlot>
         </View>
       </GestureDetector>
       {subtitle !== '' && (

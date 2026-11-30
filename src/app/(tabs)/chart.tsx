@@ -1,13 +1,12 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSession } from '../../auth/SessionProvider';
 import { Button } from '../../components/Button';
 import { ChartWheel, plain, PLANET_GLYPHS } from '../../components/ChartWheel';
 import { Caption, Fact, Section, Words } from '../../components/Section';
 import { useProfile } from '../../profile/ProfileProvider';
-import { MoonSlot, useScrollOf } from '../../moon/MoonStage';
+import { MoonSlot, useMoonRemeasure } from '../../moon/MoonStage';
 import { useChart } from '../../profile/useChart';
 import { useReading } from '../../profile/useReading';
 import { signOf, type Chart } from '../../sky/chart';
@@ -19,28 +18,25 @@ export default function ChartScreen() {
   const { answers, askAgain } = useProfile();
   const { chart, hash } = useChart();
   const router = useRouter();
-  const scrollY = useScrollOf('chart');
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
+  const remeasure = useMoonRemeasure(); // after a scroll, the next glide starts from where the Moon is now
   if (!session) return null;
 
   const about = [answers?.name, answers?.birth_date ? day(answers.birth_date) : null, answers?.birth_place?.split(',')[0]].filter(Boolean).join(', ');
   return (
-    <Animated.ScrollView style={styles.screen} onScroll={onScroll} scrollEventThrottle={16}>
+    <ScrollView style={styles.screen} onScrollEndDrag={remeasure} onMomentumScrollEnd={remeasure}>
       <Caption text={chart ? about : 'Chart'} />
       {chart ? (
         <Filled chart={chart} hash={hash} userId={session.user.id} />
       ) : (
         <>
-          <MoonSlot scroll="chart" style={styles.waiting} />
+          <MoonSlot style={styles.waiting} />
           <Words>The Moon does not know your birth date yet, so there is no chart to draw.</Words>
         </>
       )}
       <Button label={chart ? 'Change birth details' : 'Tell the Moon'} onPress={askAgain} mark="→" />
       <Button label="What the Moon remembers" onPress={() => router.push('/memory')} mark="→" />
       <View style={styles.end} />
-    </Animated.ScrollView>
+    </ScrollView>
   );
 }
 
