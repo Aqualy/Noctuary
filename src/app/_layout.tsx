@@ -44,7 +44,7 @@ function Screens() {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.screen}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <SessionProvider>
         <ProfileProvider>
           <MoonProvider>
@@ -56,4 +56,4 @@ export default function RootLayout() {
   );
 }
 
-const styles = StyleSheet.create({ screen: { flex: 1, backgroundColor: colors.moss } });
+const styles = StyleSheet.create({ screen: { flex: 1, backgroundColor: colors.paper } });

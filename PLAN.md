@@ -87,7 +87,7 @@ The first-visit ritual is scripted, not AI: the Moon asks name, birth date, birt
 
 Chosen by the user on 24 November 2026 from mock-ups (A2); reference `videoframe_22774.png`, as style only. A printed almanac in a moss-green frame, not a purple astrology app.
 
-- **Page:** every screen is a sheet of parchment in a moss-green frame. Hairlines, small captions and darker bands divide it; no boxes or filled buttons. Actions are underlined words in a band, at least 48 pt high. Lines of facts start with `*`.
+- **Page:** every screen is a sheet of parchment filling the whole screen (the moss frame was dropped on 30 November 2026). Hairlines, small captions and darker bands divide it; no boxes or filled buttons. Actions are underlined words in a band, at least 48 pt high. Lines of facts start with `*`.
 - **Moon:** our own carved Moon printed on the paper in two inks with ordered dither, ink contours and a darker rim. Small pictures are cut from the same Moon.
 - **Colour:** moss `#3C4A2A`, parchment `#ECE4CE`, band `#D5CCB2`, hairline `#BDB397`, ink `#26241E`, dim ink `#5C5543`, alarm `#8A2F1C`.
 - **Type:** Jersey 15 (text and the Moon's words), Jacquard 24 (one- or two-word headings); both OFL.
