@@ -180,23 +180,13 @@ export function MoonStageProvider({ children, bottom }: { children: ReactNode; b
     return [t[0], t[1], t[2] * (1 - level)];
   });
 
-  const scrolled = () => {
-    'worklet';
-    return scroll.value === 'none' ? 0 : scroll.value === 'almanac' ? almanac.value : chart.value;
-  };
-
-  // the window's top left, in stage coordinates
-  const corner = () => {
-    'worklet';
-    const b = base.value;
-    const o = off.value;
-    return { x: b.x + o.x, y: b.y + o.y - (b.fixed ? 0 : scrolled()) };
-  };
-
+  // The styles read every shared value themselves: Reanimated only follows values read directly
+  // in a style, not inside helper functions, and the scroll must move the Moon.
   const clip = useAnimatedStyle(() => {
     const b = base.value;
     const o = off.value;
-    const at = corner();
+    const sy = scroll.value === 'none' ? 0 : scroll.value === 'almanac' ? almanac.value : chart.value;
+    const at = { x: b.x + o.x, y: b.y + o.y - (b.fixed ? 0 : sy) }; // the window's top left, stage coordinates
     return {
       opacity: b.ms > 0 ? 1 : 0,
       width: Math.max(0, b.w + o.w),
@@ -209,11 +199,12 @@ export function MoonStageProvider({ children, bottom }: { children: ReactNode; b
     const b = base.value;
     const o = off.value;
     const ms = Math.max(1, b.ms + o.ms);
-    const at = corner();
+    const sy = scroll.value === 'none' ? 0 : scroll.value === 'almanac' ? almanac.value : chart.value;
+    const at = { x: b.x + o.x, y: b.y + o.y - (b.fixed ? 0 : sy) };
     return {
       width: ms,
       height: ms,
-      transform: [{ translateX: b.mx + o.mx - at.x - ms / 2 }, { translateY: b.my + o.my - scrolled() - at.y - ms / 2 }],
+      transform: [{ translateX: b.mx + o.mx - at.x - ms / 2 }, { translateY: b.my + o.my - sy - at.y - ms / 2 }],
     };
   });
 
