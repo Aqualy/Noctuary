@@ -51,3 +51,6 @@ export type Placement = { body: string; sign: string; house: number | null };
 
 export const readTheChart = (placements: Placement[], rising: string | null, hash: string): Promise<Answer> =>
   call({ kind: 'reading', placements, rising, hash });
+
+// The month read back at full moon (costs one question); the server reads the lines itself.
+export const readTheMonth = (month: string): Promise<Answer> => call({ kind: 'readback', month });

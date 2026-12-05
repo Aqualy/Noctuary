@@ -1,14 +1,14 @@
 // A small still print of the Moon on a given night, cut from the same shader as the big one.
-// Rendered once into an image, so a page full of them costs nothing per frame.
+// Rendered once, encoded as a PNG and kept, then shown as a plain image: a page or a ring full of
+// them costs no drawing surfaces and nothing per frame.
 import { useMemo } from 'react';
-import { PixelRatio, StyleSheet, View } from 'react-native';
-import { Canvas, FilterMode, Image, MipmapMode, Skia, TileMode, useImage, type SkImage } from '@shopify/react-native-skia';
+import { Image as Picture, PixelRatio, View } from 'react-native';
+import { FilterMode, ImageFormat, MipmapMode, Skia, TileMode, useImage, type SkImage } from '@shopify/react-native-skia';
 import { FACES, pose } from './moonAnim';
 import { MOON_PRINT_SKSL } from './moonPrintShader';
 
 const effect = Skia.RuntimeEffect.Make(MOON_PRINT_SKSL)!;
 const names = Array.from({ length: effect.getUniformCount() }, (_, i) => effect.getUniformName(i));
-const nearest = { filter: FilterMode.Nearest, mipmap: MipmapMode.None };
 const DOTS = 290; // dots across, as on the big Moon: a small print is as fine as a large one
 
 type Props = { sun: [number, number, number]; turn: [number, number, number]; size: number };
@@ -19,7 +19,13 @@ function useMaps() {
   return pack && normal ? { pack, normal } : null;
 }
 
-function render(maps: { pack: SkImage; normal: SkImage }, sun: Props['sun'], turn: Props['turn'], dots: number): SkImage | null {
+const made = new Map<string, string>(); // stamp -> PNG data URI, newest last
+const KEEP = 240;
+
+function render(maps: { pack: SkImage; normal: SkImage }, sun: Props['sun'], turn: Props['turn'], dots: number): string | null {
+  const key = `${sun.map((v) => v.toFixed(3))}|${turn.map((v) => v.toFixed(3))}|${dots}`;
+  const known = made.get(key);
+  if (known) return known;
   const surface = Skia.Surface.MakeOffscreen(dots, dots);
   if (!surface) return null;
   const values: Record<string, number | number[]> = {
@@ -47,24 +53,21 @@ function render(maps: { pack: SkImage; normal: SkImage }, sun: Props['sun'], tur
   surface.getCanvas().clear(Skia.Color('transparent'));
   surface.getCanvas().drawPaint(paint);
   surface.flush();
-  return surface.makeImageSnapshot().makeNonTextureImage(); // drawable in another canvas
+  const uri = `data:image/png;base64,${surface.makeImageSnapshot().encodeToBase64(ImageFormat.PNG, 100)}`;
+  made.set(key, uri);
+  if (made.size > KEEP) made.delete(made.keys().next().value as string);
+  return uri;
 }
 
 export function MoonStamp({ sun, turn, size }: Props) {
   const maps = useMaps();
   const dot = Math.max(1 / PixelRatio.get(), PixelRatio.roundToNearestPixel(size / DOTS));
   const dots = Math.ceil(size / dot);
-  const image = useMemo(() => (maps ? render(maps, sun, turn, dots) : null), [maps, sun, turn, dots]); // keep sun and turn stable
+  const uri = useMemo(() => (maps ? render(maps, sun, turn, dots) : null), [maps, sun, turn, dots]); // keep sun and turn stable
 
   return (
     <View style={{ width: size, height: size }} accessible={false}>
-      {image && (
-        <Canvas style={styles.fill}>
-          <Image image={image} x={0} y={0} width={dots * dot} height={dots * dot} fit="fill" sampling={nearest} />
-        </Canvas>
-      )}
+      {uri && <Picture source={{ uri }} style={{ width: dots * dot, height: dots * dot }} resizeMode="stretch" fadeDuration={0} />}
     </View>
   );
 }
-
-const styles = StyleSheet.create({ fill: { flex: 1 } });

@@ -134,6 +134,23 @@ function useNightStore(userId: string) {
     [change],
   );
 
+  // A finished month is printed once: its page in the book gets its date.
+  useEffect(() => {
+    if (!nights) return;
+    const current = monthOfNight(night).key;
+    // nights kept before months existed have no month_start: their month is found from the date
+    const ended = new Set(nights.map((n) => n.month_start ?? monthOfNight(n.local_date).key).filter((k) => k < current));
+    const unprinted = [...ended].filter((k) => !months[k]?.printed_at);
+    if (!unprinted.length) return;
+    const at = new Date().toISOString();
+    supabase
+      .from('months')
+      .upsert(unprinted.map((k) => ({ month_start: k, printed_at: at })), { onConflict: 'user_id,month_start' })
+      .then(({ error }) => {
+        if (!error) setMonths((all) => ({ ...all, ...Object.fromEntries(unprinted.map((k) => [k, { ...(all[k] ?? { month_start: k, intention: null, readback: null }), printed_at: at }])) }));
+      });
+  }, [nights, months, night]);
+
   const remove = useCallback((id: string) => change('This night could not be removed.', () => supabase.from('nights').delete().eq('id', id)), [change]);
 
   return { night, nights, months, words, tonight, failed, busy, message, load, changeTonight, setIntention, remove };

@@ -1,6 +1,6 @@
 // The Moon answers one question. Secrets: GROQ_API_KEY (Supabase fills in the SUPABASE_ ones).
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { asksWhatYouAre, buildMessages, buildReading, CRISIS, deflect, EMERGENCY, inCrisis, inEmergency, nature, parseAnswer, readChart, readRequest, worthKeeping } from './moon.ts';
+import { asksWhatYouAre, buildMessages, buildReadback, buildReading, CRISIS, deflect, EMERGENCY, inCrisis, inEmergency, nature, parseAnswer, readChart, readReadback, readRequest, worthKeeping, type MonthFacts } from './moon.ts';
 
 const USER_LIMIT = 20; // questions per user per day
 const GLOBAL_LIMIT = 100; // all users together: the free token budget of one day
@@ -62,8 +62,21 @@ Deno.serve(async (req: Request) => {
 
   const body = await req.json().catch(() => null);
   const chart = body?.kind === 'reading' ? readChart(body) : null;
-  const input = chart ? null : readRequest(body);
-  if (!input && !chart) return reply(400, { error: 'question' });
+  const readback = body?.kind === 'readback' ? readReadback(body) : null;
+  const input = chart || readback ? null : readRequest(body);
+  if (!input && !chart && !readback) return reply(400, { error: 'question' });
+
+  // the month's own words, read from the database (never from the request)
+  let facts: MonthFacts | null = null;
+  if (readback) {
+    const [month, kept] = await Promise.all([
+      db.from('months').select('intention').eq('user_id', user.id).eq('month_start', readback.month).maybeSingle(),
+      db.from('nights').select('local_date, phase, line, caught_at').eq('user_id', user.id).eq('month_start', readback.month).order('local_date').limit(40),
+    ]);
+    if (month.error || kept.error) return reply(500, { error: 'server' });
+    facts = { intention: month.data?.intention ?? null, nights: (kept.data ?? []).map((n) => ({ date: n.local_date, phase: n.phase, line: n.line, caught: n.caught_at !== null })) };
+    if (!facts.intention && !facts.nights.some((n) => n.line)) return reply(400, { error: 'empty' });
+  }
 
   const keep = async (question: string, moonText: string, mood: string) => {
     const first = await db.from('messages').insert({ user_id: user.id, role: 'user', text: question });
@@ -93,9 +106,11 @@ Deno.serve(async (req: Request) => {
       db.from('profiles').select('name').eq('user_id', user.id).maybeSingle(),
       db.from('memories').select('kind, text').eq('user_id', user.id).order('created_at', { ascending: false }).limit(8),
       db.from('messages').select('role, text').eq('user_id', user.id).order('created_at', { ascending: false }).limit(6),
-      db.from('usage').select('day', { count: 'exact', head: true }).eq('user_id', user.id).gt('count', 0),
+      db.from('nights').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
     ]);
-    const messages = chart
+    const messages = facts
+      ? buildReadback(facts, profile.data?.name ?? null)
+      : chart
       ? buildReading(chart)
       : buildMessages(input!, profile.data?.name ?? null, memories.data ?? [], (history.data ?? []).reverse(), days.count ?? 0);
 
@@ -106,7 +121,7 @@ Deno.serve(async (req: Request) => {
       try {
         const result = await askModel(model, groq, messages);
         status = result.status;
-        answer = result.status === 200 ? parseAnswer(result.text, chart ? 1600 : 900) : null;
+        answer = result.status === 200 ? parseAnswer(result.text, chart || facts ? 1600 : 900) : null;
         if (result.status === 200 && !answer) formless++;
       } catch {
         status = 504;
@@ -114,12 +129,17 @@ Deno.serve(async (req: Request) => {
       if (answer) break;
       console.warn('model', model.id, status, formless);
     }
-    if (!answer && formless > 0 && !chart) return reply(200, { ...deflect(), remembered: 0 });
+    if (!answer && formless > 0 && !chart && !facts) return reply(200, { ...deflect(), remembered: 0 });
     if (!answer) {
       await db.rpc('give_back_turn', { p_user: user.id });
       return reply(status === 429 ? 429 : 502, { error: 'tired', reason: status === 429 ? 'busy' : 'model' });
     }
 
+    if (facts && readback) {
+      const { error } = await db.from('months').upsert({ user_id: user.id, month_start: readback.month, readback: answer.speech }, { onConflict: 'user_id,month_start' });
+      if (error) console.error('months', error.code);
+      return reply(200, { speech: answer.speech, mood: answer.mood });
+    }
     if (chart) {
       const { error } = await db.from('readings').upsert({ user_id: user.id, text: answer.speech, chart_hash: chart.hash, created_at: new Date().toISOString() });
       if (error) console.error('readings', error.code);

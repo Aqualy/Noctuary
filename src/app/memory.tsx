@@ -1,21 +1,18 @@
+// What the Moon remembers about you, from your talks: forget one thing or all, or delete all talks.
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../../utils/supabase';
 import { useSession } from '../auth/SessionProvider';
-import { Button } from '../components/Button';
 import { Page } from '../components/Page';
-import { PlacePicker } from '../components/PlacePicker';
-import { Caption, Fact, Section, Words } from '../components/Section';
-import { SignOut } from '../components/SignOut';
-import { useSharedMoon } from '../sky/MoonProvider';
+import { Icon, OutlineButton, Slip, TextLink, ui } from '../components/ui';
 import { colors, fonts } from '../theme';
 
 type Memory = { id: string; kind: string; text: string };
 
-function confirm(title: string, text: string, action: () => void) {
+function confirm(title: string, text: string, yes: string, action: () => void) {
   if (Platform.OS === 'web') action(); // Alert does nothing on the web, which is only used for testing
-  else Alert.alert(title, text, [{ text: 'Cancel', style: 'cancel' }, { text: 'Forget', style: 'destructive', onPress: action }]);
+  else Alert.alert(title, text, [{ text: 'Cancel', style: 'cancel' }, { text: yes, style: 'destructive', onPress: action }]);
 }
 
 export default function MemoryScreen() {
@@ -25,12 +22,10 @@ export default function MemoryScreen() {
 
 function Memories({ userId }: { userId: string }) {
   const router = useRouter();
-  const { place, setPlace } = useSharedMoon();
   const [memories, setMemories] = useState<Memory[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [choosing, setChoosing] = useState(false);
   const alive = useRef(true);
 
   const load = useCallback(async () => {
@@ -60,77 +55,49 @@ function Memories({ userId }: { userId: string }) {
     if (!error) await load();
   };
   const one = (m: Memory) => forget(() => supabase.from('memories').delete().eq('id', m.id), 'Forgotten.');
-  const all = () =>
-    confirm('Forget everything?', 'The Moon forgets all it knows about you.', () => forget(() => supabase.from('memories').delete().eq('user_id', userId), 'All forgotten.'));
-  const talks = () =>
-    confirm('Delete all talks?', 'All questions and answers are deleted.', () => forget(() => supabase.from('messages').delete().eq('user_id', userId), 'All talks are deleted.'));
+  const all = () => confirm('Forget everything?', 'The Moon forgets all it knows about you.', 'Forget', () => forget(() => supabase.from('memories').delete().eq('user_id', userId), 'All forgotten.'));
+  const talks = () => confirm('Delete all talks?', 'All questions and answers are deleted.', 'Delete', () => forget(() => supabase.from('messages').delete().eq('user_id', userId), 'All talks are deleted.'));
 
   const head = (
-    <View>
-      <Caption
-        text="Memory"
-        right={
-          <Pressable style={styles.link} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back">
-            <Text style={styles.linkText}>Back</Text>
-          </Pressable>
-        }
-      />
+    <View style={styles.head}>
+      <Pressable style={styles.back} onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back" hitSlop={6}>
+        <Icon name="chevron" size={20} color={colors.ink} />
+      </Pressable>
       <Text style={styles.title} accessibilityRole="header">Remembered</Text>
-      {message && <Words alarm>{message}</Words>}
+      <Text style={ui.detail}>Things the Moon picked up from your talks. Forget anything you like.</Text>
+      {message && <Text style={styles.alarm} accessibilityRole="alert">{message}</Text>}
       {memories === null && !failed && <ActivityIndicator style={styles.wait} color={colors.ink} />}
       {failed && (
-        <>
-          <Words>The memories could not be loaded.</Words>
-          <Button label="Try again" onPress={load} />
-        </>
+        <View style={styles.left}>
+          <Text style={ui.text}>The memories could not be loaded.</Text>
+          <TextLink label="Try again" onPress={load} />
+        </View>
       )}
-      {memories?.length === 0 && <Words>The Moon knows nothing of you yet.</Words>}
+      {memories?.length === 0 && <Text style={ui.text}>The Moon knows nothing of you yet.</Text>}
     </View>
   );
 
   const foot = (
     <View style={styles.foot}>
-      {memories !== null && memories.length > 0 && <Button label="Forget everything" onPress={all} disabled={busy} mark="×" />}
-      <Button label="Delete all talks" onPress={talks} disabled={busy} mark="×" />
-      <Section title="Where you look from">
-        <Fact>{place.name}</Fact>
-        {choosing ? (
-          <>
-            <PlacePicker
-              value={null}
-              onChange={(p) => {
-                if (!p) return;
-                setPlace({ name: p.label.split(',')[0], lat: Math.round(p.lat * 100) / 100, lon: Math.round(p.lon * 100) / 100 });
-                setChoosing(false);
-              }}
-            />
-            <Button label="Cancel" onPress={() => setChoosing(false)} plain />
-          </>
-        ) : (
-          <Button label="Choose another city" onPress={() => setChoosing(true)} mark="→" />
-        )}
-      </Section>
-      <SignOut />
+      {memories !== null && memories.length > 0 && <OutlineButton label="Forget everything" onPress={all} disabled={busy} />}
+      <OutlineButton label="Delete all talks" onPress={talks} disabled={busy} />
     </View>
   );
 
   return (
     <Page>
       <FlatList
+        contentContainerStyle={styles.content}
         data={memories ?? []}
         keyExtractor={(m) => m.id}
-        keyboardShouldPersistTaps="handled"
         ListHeaderComponent={head}
         ListFooterComponent={foot}
+        ItemSeparatorComponent={() => <View style={styles.between} />}
         renderItem={({ item }) => (
-          <View style={styles.memory}>
-            <View style={styles.grow}>
-              <Fact>{item.text}</Fact>
-            </View>
-            <Pressable style={styles.link} onPress={() => one(item)} disabled={busy} accessibilityRole="button" accessibilityLabel={`Forget: ${item.text}`}>
-              <Text style={styles.linkText}>Forget</Text>
-            </Pressable>
-          </View>
+          <Slip style={styles.memory}>
+            <Text style={[ui.text, styles.grow]}>{item.text}</Text>
+            <TextLink label="Forget" onPress={() => one(item)} />
+          </Slip>
         )}
       />
     </Page>
@@ -138,11 +105,15 @@ function Memories({ userId }: { userId: string }) {
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.ink, fontFamily: fonts.title, fontSize: 38, paddingHorizontal: 14, paddingTop: 8 },
+  content: { paddingHorizontal: 20, paddingBottom: 32 },
+  head: { gap: 8, paddingBottom: 14 },
+  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.band, alignItems: 'center', justifyContent: 'center', transform: [{ scaleX: -1 }], marginTop: 6 },
+  title: { color: colors.ink, fontFamily: fonts.title, fontSize: 40, lineHeight: 44 },
+  alarm: { color: colors.warning, fontFamily: fonts.body, fontSize: 18 },
   wait: { padding: 16 },
-  memory: { flexDirection: 'row', alignItems: 'center' },
+  left: { alignItems: 'flex-start' },
+  memory: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 16, paddingRight: 8, paddingVertical: 6 },
   grow: { flex: 1 },
-  link: { minHeight: 48, minWidth: 64, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 8, marginVertical: -6 },
-  linkText: { color: colors.ink, fontFamily: fonts.body, fontSize: 20, textDecorationLine: 'underline' },
-  foot: { paddingTop: 16 },
+  between: { height: 8 },
+  foot: { paddingTop: 20, gap: 10 },
 });

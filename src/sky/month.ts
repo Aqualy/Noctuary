@@ -60,3 +60,27 @@ export function lunarMonth(now = new Date()): LunarMonth {
 export function nightNumber(night: string, month: LunarMonth): number {
   return month.nights.indexOf(night);
 }
+
+export type Quarter = 'new' | 'first' | 'full' | 'last';
+const QUARTERS: Quarter[] = ['new', 'first', 'full', 'last'];
+
+// The quarters that fall in a month, by night (the opening new moon belongs to its first night).
+export function quartersOf(month: LunarMonth): Record<string, { kind: Quarter; at: Date }> {
+  const found: Record<string, { kind: Quarter; at: Date }> = { [month.key]: { kind: 'new', at: month.start } };
+  for (const [i, kind] of QUARTERS.entries()) {
+    if (i === 0) continue;
+    const q = SearchMoonPhase(i * 90, month.start, 31);
+    if (q && q.date < month.end) found[nightOf(q.date)] = { kind, at: q.date };
+  }
+  return found;
+}
+
+// The month's name: the calendar month of its middle, as people would say it ("the December moon").
+const NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+export function monthName(month: LunarMonth): string {
+  const middle = new Date((month.start.getTime() + month.end.getTime()) / 2);
+  return NAMES[middle.getMonth()];
+}
+export function monthYear(month: LunarMonth): number {
+  return new Date((month.start.getTime() + month.end.getTime()) / 2).getFullYear();
+}

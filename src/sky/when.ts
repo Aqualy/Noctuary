@@ -18,3 +18,9 @@ export function day(local: string): string {
   const [y, m, d] = local.split('-').map(Number);
   return `${d} ${MONTHS[m - 1]} ${y}`;
 }
+
+// a night as people say it: Thu 17 Dec
+export function shortDay(local: string): string {
+  const [y, m, d] = local.split('-').map(Number);
+  return `${DAYS[new Date(y, m - 1, d).getDay()]} ${d} ${MONTHS[m - 1]}`;
+}

@@ -7,7 +7,7 @@ import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, FadeIn, FadeInDown, interpolateColor, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../auth/SessionProvider';
@@ -25,6 +25,8 @@ import { clockTime } from '../sky/when';
 import { colors, fonts } from '../theme';
 import { omen } from '../voice/lines';
 import { useVoice } from '../voice/useVoice';
+import { allowCalls } from '../notify/calls';
+import { callsAsked, callsOn, useSetting } from '../settings';
 
 const MOON_DEG = 8; // drawn this wide in the sky (the real Moon is half a degree), so compass error still covers it
 const ENTER_DEG = 5; // in the ring
@@ -205,6 +207,15 @@ function Catch({ userId }: { userId: string }) {
   const horizonP2 = useDerivedValue(() => vec(aim.horizon.value.x2, aim.horizon.value.y2));
   const horizonOpacity = useDerivedValue(() => aim.horizon.value.on * (1 - pull.value) * 0.6);
 
+  // after the first catch, once: may he call you when he rises?
+  const [asked, setAsked] = useSetting(callsAsked);
+  const [, setCalls] = useSetting(callsOn);
+  const [offer] = useState(() => !callsAsked.get());
+  const answerCalls = async (yes: boolean) => {
+    setAsked(true);
+    if (yes) setCalls(await allowCalls());
+  };
+
   const close = () => {
     stop();
     router.back();
@@ -303,6 +314,15 @@ function Catch({ userId }: { userId: string }) {
                 <OutlineButton label="Retry" onPress={() => caughtAt && save(caughtAt)} />
               </View>
             )}
+            {phase === 'done' && offer && !asked && Platform.OS !== 'web' && (
+              <View style={styles.offer}>
+                <Text style={styles.offerText}>May I call you when I rise? Only at night, at most once.</Text>
+                <View style={styles.row}>
+                  <OutlineButton label="Yes, call me" onPress={() => answerCalls(true)} style={styles.grow} />
+                  <TextLink label="No" onPress={() => answerCalls(false)} dim />
+                </View>
+              </View>
+            )}
             {phase === 'done' && <InkButton label="Back to the Moon" onPress={close} busy={saved === 'saving'} />}
           </Animated.View>
         )}
@@ -334,4 +354,6 @@ const styles = StyleSheet.create({
   small: { color: colors.dim, fontFamily: fonts.body, fontSize: 17, lineHeight: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1 },
+  offer: { gap: 6, paddingVertical: 6, borderTopWidth: 1.5, borderBottomWidth: 1.5, borderColor: colors.line, marginBottom: 4 },
+  offerText: { color: colors.ink, fontFamily: fonts.body, fontSize: 20, lineHeight: 24 },
 });

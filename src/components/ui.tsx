@@ -1,8 +1,8 @@
 // The modern printed look (moodboard/v2): slips of paper, pills, one ink button per screen, round ticks, printed icons.
-import { Canvas, Path, Skia } from '@shopify/react-native-skia';
 import * as Haptics from 'expo-haptics';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { colors, fonts } from '../theme';
 
 // Icons drawn like the mock-ups: 24-unit paths, stroked in ink.
@@ -24,16 +24,13 @@ const ICONS = {
   chevron: 'M9 5.5l6.5 6.5L9 18.5',
 } as const;
 export type IconName = keyof typeof ICONS;
-const PATHS = Object.fromEntries(Object.entries(ICONS).map(([k, d]) => [k, Skia.Path.MakeFromSVGString(d)])) as Record<IconName, ReturnType<typeof Skia.Path.MakeFromSVGString>>;
 
+// Vector icons (react-native-svg): light views, no drawing surface of their own. The stroke stays 2 pt at any size.
 export function Icon({ name, size = 22, color = colors.ink }: { name: IconName; size?: number; color?: string }) {
-  const path = PATHS[name];
-  if (!path) return null;
-  const scale = size / 24;
   return (
-    <Canvas style={{ width: size, height: size }} pointerEvents="none">
-      <Path path={path} color={color} style="stroke" strokeWidth={2 / scale} strokeCap="round" strokeJoin="round" transform={[{ scale }]} />
-    </Canvas>
+    <Svg width={size} height={size} viewBox="0 0 24 24" pointerEvents="none">
+      <Path d={ICONS[name]} stroke={color} strokeWidth={(2 * 24) / size} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
   );
 }
 
@@ -153,6 +150,33 @@ export function Eyebrow({ children, right }: { children: ReactNode; right?: Reac
   );
 }
 
+// Two or three views of one page, side by side in a pill.
+export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
+  return (
+    <View style={styles.segments} accessibilityRole="tablist">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            style={[styles.segment, on && styles.segmentOn]}
+            onPress={() => {
+              if (on) return;
+              Haptics.selectionAsync().catch(() => {});
+              onChange(o.value);
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={o.label}
+          >
+            <Text style={[styles.segmentText, on && styles.segmentTextOn]}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 export const ui = StyleSheet.create({
   margin: { paddingHorizontal: 20 },
   detail: { color: colors.dim, fontFamily: fonts.body, fontSize: 17, lineHeight: 20 },
@@ -186,6 +210,11 @@ const styles = StyleSheet.create({
   taskDone: { color: colors.dim, textDecorationLine: 'line-through' },
   detail: { color: colors.dim, fontFamily: fonts.body, fontSize: 17, lineHeight: 20 },
   fab: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.ink, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 8, shadowOffset: { width: 0, height: 5 }, elevation: 6 },
+  segments: { flexDirection: 'row', backgroundColor: colors.band, borderRadius: 16, padding: 4, gap: 4 },
+  segment: { flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  segmentOn: { backgroundColor: colors.paper, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  segmentText: { color: colors.dim, fontFamily: fonts.body, fontSize: 20 },
+  segmentTextOn: { color: colors.ink },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40, paddingHorizontal: 16 },
   eyebrow: { color: colors.dim, fontFamily: fonts.body, fontSize: 16, letterSpacing: 0.6 },
 });

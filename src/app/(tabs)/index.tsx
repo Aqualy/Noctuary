@@ -33,7 +33,7 @@ import { rareNight } from '../../sky/rare';
 import { useEclipses } from '../../sky/useEclipses';
 import type { MoonState, Place, Source } from '../../sky/types';
 import { clockTime, dayTime } from '../../sky/when';
-import { colors, fonts } from '../../theme';
+import { BAR_SPACE, colors, fonts } from '../../theme';
 import { dizzy, greeting, omen, otherNight, remark, sleepTalk, sleepyGreeting, sulk, tickled, woken } from '../../voice/lines';
 import { useVoice } from '../../voice/useVoice';
 
@@ -250,7 +250,7 @@ function Night({ userId }: { userId: string }) {
   const lit = `${Math.round(shown.illumination)}% lit`;
   const where = shown.altitude >= 0 ? `${shown.compass} · ${Math.round(shown.altitude)}° up` : 'Under the world';
   return (
-    <View style={styles.fill}>
+    <View style={[styles.fill, styles.room]}>
       <View style={styles.top}>
         <Pill icon="pin" onPress={failed && !elsewhen ? refresh : undefined} label={failed ? 'No connection. Tap to try again.' : undefined}>
           {statusOf(shown, source, place, loading, failed, elsewhen)}
@@ -354,6 +354,7 @@ function statusOf(moon: MoonState, source: Source, place: Place, loading: boolea
 
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.paper },
+  room: { paddingBottom: BAR_SPACE - 8 }, // the floating tab bar
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 6, gap: 8 },
   moon: { flex: 1, minHeight: 120 },
   slot: { flex: 1 },

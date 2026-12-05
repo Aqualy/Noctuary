@@ -1,27 +1,22 @@
 // Makes the Moon speak: sound, mouth, mood and subtitles from one schedule.
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import type { Mood, Syllable } from '../moon/moonAnim';
 import { utter } from './lexicon';
 import { hush, play } from './player';
+import { useSetting, voiceMuted } from '../settings';
 
 const STAY_MS = 5000; // the last words remain readable
-export const MUTED = 'voice:muted';
 
 // volume 0..1: the nearer the Moon, the louder
 export function useVoice(clock: SharedValue<number>, volume: number) {
   const speech = useSharedValue<{ start: number; list: Syllable[] }>({ start: 0, list: [] });
   const [subtitle, setSubtitle] = useState('');
   const [mood, setMood] = useState<Mood | null>(null);
-  const [muted, setMuted] = useState(false);
+  const [muted, setMuted] = useSetting(voiceMuted); // shared with the You page
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const turn = useRef(0);
   const done = useRef<(() => void) | null>(null);
-
-  useEffect(() => {
-    AsyncStorage.getItem(MUTED).then((v) => setMuted(v === 'yes')).catch(() => {});
-  }, []);
 
   const stop = useCallback(() => {
     turn.current++;
@@ -38,8 +33,7 @@ export function useVoice(clock: SharedValue<number>, volume: number) {
   const toggleMute = useCallback(() => {
     if (!muted) hush();
     setMuted(!muted);
-    AsyncStorage.setItem(MUTED, muted ? 'no' : 'yes').catch(() => {});
-  }, [muted]);
+  }, [muted, setMuted]);
 
   // Resolves when the last word has been spoken, or when something else interrupts it.
   const say = useCallback(async (text: string, nextMood: Mood): Promise<void> => {

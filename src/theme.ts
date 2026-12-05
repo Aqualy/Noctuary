@@ -12,3 +12,7 @@ export const colors = {
   dim: '#5C5543',
   warning: '#8A2F1C',
 };
+
+// the floating tab bar, and the room pages keep free under their content for it
+export const BAR_HEIGHT = 64;
+export const BAR_SPACE = BAR_HEIGHT + 16;
