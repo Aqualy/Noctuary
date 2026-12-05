@@ -39,6 +39,7 @@ function useNightStore(userId: string) {
   const [message, setMessage] = useState<string | null>(null);
   const request = useRef(0);
   const recorded = useRef<string | null>(null);
+  const printing = useRef(new Set<string>()); // months asked to be printed in this session
 
   const load = useCallback(async () => {
     const id = ++request.current;
@@ -140,8 +141,9 @@ function useNightStore(userId: string) {
     const current = monthOfNight(night).key;
     // nights kept before months existed have no month_start: their month is found from the date
     const ended = new Set(nights.map((n) => n.month_start ?? monthOfNight(n.local_date).key).filter((k) => k < current));
-    const unprinted = [...ended].filter((k) => !months[k]?.printed_at);
+    const unprinted = [...ended].filter((k) => !months[k]?.printed_at && !printing.current.has(k));
     if (!unprinted.length) return;
+    unprinted.forEach((k) => printing.current.add(k));
     const at = new Date().toISOString();
     supabase
       .from('months')

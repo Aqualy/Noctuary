@@ -216,6 +216,16 @@ function Catch({ userId }: { userId: string }) {
     if (yes) setCalls(await allowCalls());
   };
 
+  // the ghost errand ends with a question: did the dark part glow? (earthshine)
+  const [ghost, setGhost] = useState<'ask' | 'answered'>('ask');
+  const answerGhost = (saw: boolean) => {
+    setGhost('answered');
+    say(
+      saw ? 'That glow is earthshine: sunlight that fell on the Earth, bounced to me, and came back to your eyes.' : 'Look beside my bright edge, where it is darkest. It is faint, but it is there.',
+      saw ? 'wonder' : 'calm',
+    );
+  };
+
   const close = () => {
     stop();
     router.back();
@@ -312,6 +322,15 @@ function Catch({ userId }: { userId: string }) {
               <View style={styles.row}>
                 <Text style={[styles.small, styles.grow]}>It could not be written down.</Text>
                 <OutlineButton label="Retry" onPress={() => caughtAt && save(caughtAt)} />
+              </View>
+            )}
+            {phase === 'done' && errand.kind === 'ghost' && ghost === 'ask' && (
+              <View style={styles.offer}>
+                <Text style={styles.offerText}>Did my dark part glow, faintly?</Text>
+                <View style={styles.row}>
+                  <OutlineButton label="Yes, it glowed" onPress={() => answerGhost(true)} style={styles.grow} />
+                  <TextLink label="I could not see it" onPress={() => answerGhost(false)} dim />
+                </View>
               </View>
             )}
             {phase === 'done' && offer && !asked && Platform.OS !== 'web' && (

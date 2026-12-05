@@ -94,6 +94,7 @@ export function MonthPage({ monthKey, nights, current }: { monthKey: string; nig
         {readable && !kept?.readback && <OutlineButton label={reading ? 'The Moon reads…' : 'Read my month back'} icon="moon" onPress={readBack} busy={reading} style={styles.grow} />}
         {canShare && nights.length > 0 && <TextLink label="Share this page" onPress={share} />}
       </View>
+      {readable && !kept?.readback && <Text style={[ui.detail, styles.note]}>Made by an AI service (Groq) from this month’s intention and lines. It costs one question.</Text>}
       {!readable && current && !kept?.readback && <Text style={[ui.detail, styles.note]}>At full moon the Moon can read this month back to you.</Text>}
       {problem && <Text style={styles.alarm} accessibilityRole="alert">{problem}</Text>}
     </View>

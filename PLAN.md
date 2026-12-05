@@ -2,7 +2,7 @@
 
 Working title. Read this before every task. Background and alternatives are in `PROJECT-PLAN.md`, one folder up; if they disagree, this file wins.
 
-**Status:** first version approved 23 November 2026. The direction "a Moon you keep for a month" (creature, errands, journal) and its modern look (`moodboard/v2/`) were approved on 5 December 2026. The AR catch ("find him", `moodboard/ar/`) and finding him "under the world" were approved the same day; building has started.
+**Status:** first version approved 23 November 2026. The direction "a Moon you keep for a month" (creature, errands, journal) and its modern look (`moodboard/v2/`) were approved on 5 December 2026. The AR catch ("find him", `moodboard/ar/`) and finding him "under the world" were approved the same day. All build steps (1 to 10) are built on branch `lunar-month` and tested in the browser (81 flow checks) and by unit tests; the AR aim is tested in a simulation of a hand-held phone. Waiting for: the SQL (`supabase/lunar-month.sql`) and `speak` version 10 on the server, and a try on the phone outdoors.
 
 ## Who and when
 
@@ -257,7 +257,7 @@ Chosen by the user on 24 November 2026 from mock-ups (A2). Reference `videoframe
 
 **Cut order if late:** sharing the month image → riddles → shake → notifications → familiarity nickname → voice (subtitles stay).
 **Never cut:** live data, login, RLS, every state, the lit Moon, tonight's errand and line.
-**Not in this version:** full star sky, push notifications from a server, AR, streaming replies, stored photos.
+**Not in this version:** full star sky, push notifications from a server, streaming replies, stored photos.
 
 ## Risks
 
@@ -277,4 +277,6 @@ Chosen by the user on 24 November 2026 from mock-ups (A2). Reference `videoframe
 
 ## Next step
 
-Step 1 (data).
+1. Run `supabase/lunar-month.sql` in the SQL Editor; deploy `speak` version 10 (both files in `supabase/functions/speak/`).
+2. Try on the phone: the Catch outdoors with the real Moon (does he cover it?), rubbing and shaking, a notification at moonrise, sharing a month page.
+3. Merge `lunar-month` into `main` after that.

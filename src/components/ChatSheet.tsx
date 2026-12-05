@@ -35,6 +35,7 @@ export function ChatSheet({ chat, muted, onMute, onClose }: Props) {
         <Words>
           The Moon's answers are made by an AI service (Groq). It receives your question, your name, what the Moon remembers, your last messages and your zodiac signs. Never your birth date or place.
         </Words>
+        <Words>At full moon, only when you ask, it also reads back your month: your intention and the lines you wrote.</Words>
         <Words>It can be wrong. Do not share secrets.</Words>
         <Button label="I understand" onPress={agree} mark="→" />
         <Button label="Not now" onPress={onClose} plain />

@@ -13,17 +13,24 @@ type Props = {
   linePrompt: string;
   onErrand: () => void;
   onLine: () => void;
+  riddle?: { question: string; state: 'open' | 'solved' | 'told' } | null; // at a quarter moon
+  onRiddle?: () => void;
 };
 
-export function Tonight({ errand, caughtAt, skipped, line, linePrompt, onErrand, onLine }: Props) {
+export function Tonight({ errand, caughtAt, skipped, line, linePrompt, onErrand, onLine, riddle, onRiddle }: Props) {
   const errandDone = caughtAt !== null;
-  const done = Number(errandDone) + Number(line !== null);
+  const riddleDone = riddle ? riddle.state !== 'open' : false;
+  const done = Number(errandDone) + Number(line !== null) + Number(riddleDone);
+  const total = riddle ? 3 : 2;
   const errandDetail = errandDone ? `Caught at ${clockTime(caughtAt)}` : skipped ? 'Set aside for tonight. Tap if the sky clears.' : errand.detail;
   return (
     <Slip>
-      <Eyebrow right={<Text style={styles.count}>{done} of 2</Text>}>Tonight</Eyebrow>
+      <Eyebrow right={<Text style={styles.count}>{done} of {total}</Text>}>Tonight</Eyebrow>
       <TaskRow title={errandDone ? 'Found him' : errand.title} detail={errandDetail} done={errandDone} onPress={onErrand} />
       <TaskRow title={line ? 'Tonight’s line' : 'Write tonight’s line'} detail={line ? `“${line}”` : linePrompt} done={line !== null} onPress={onLine} />
+      {riddle && onRiddle && (
+        <TaskRow title={riddle.state === 'solved' ? 'Riddle solved' : riddle.state === 'told' ? 'Riddle told' : 'Answer my riddle'} detail={riddle.question} done={riddleDone} onPress={onRiddle} />
+      )}
     </Slip>
   );
 }

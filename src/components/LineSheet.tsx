@@ -8,17 +8,19 @@ import { Icon, InkButton } from './ui';
 
 const MAX = 200;
 
+
 type Props = {
   visible: boolean;
-  prompt: Prompt;
+  prompt: Pick<Prompt, 'question' | 'short' | 'eyebrow'> & { kind: string };
   initial: string | null;
   intention: string | null;
   night: number; // night of the month, from 1
+  action?: string; // the button's word
   onClose: () => void;
   onKeep: (line: string) => Promise<boolean>; // false: not kept, the text stays
 };
 
-export function LineSheet({ visible, prompt, initial, intention, night, onClose, onKeep }: Props) {
+export function LineSheet({ visible, prompt, initial, intention, night, onClose, onKeep, action = 'Keep it' }: Props) {
   const [text, setText] = useState(initial ?? '');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function LineSheet({ visible, prompt, initial, intention, night, onClose,
     setProblem(null);
     const ok = await onKeep(line);
     setBusy(false);
-    if (!ok) setProblem('It could not be kept. Your words are still here: try again.');
+    if (!ok && prompt.kind !== 'riddle') setProblem('It could not be kept. Your words are still here: try again.');
   };
 
   return (
@@ -80,7 +82,7 @@ export function LineSheet({ visible, prompt, initial, intention, night, onClose,
               <Text style={styles.small}>{text.length}/{MAX}</Text>
             </View>
             {problem && <Text style={styles.problem} accessibilityRole="alert">{problem}</Text>}
-            <InkButton label="Keep it" icon="tick" onPress={keep} busy={busy} />
+            <InkButton label={action} icon="tick" onPress={keep} busy={busy} />
           </Animated.View>
         </KeyboardAvoidingView>
       )}

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useClock } from '@shopify/react-native-skia';
 import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Keyboard, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { FadeIn, FadeInDown, FadeOut, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -34,6 +34,7 @@ import { useEclipses } from '../../sky/useEclipses';
 import type { MoonState, Place, Source } from '../../sky/types';
 import { clockTime, dayTime } from '../../sky/when';
 import { BAR_SPACE, colors, fonts } from '../../theme';
+import { gift, riddleTonight, solves, wrong } from '../../voice/riddles';
 import { dizzy, greeting, omen, otherNight, remark, sleepTalk, sleepyGreeting, sulk, tickled, woken } from '../../voice/lines';
 import { useVoice } from '../../voice/useVoice';
 
@@ -57,6 +58,40 @@ function Night({ userId }: { userId: string }) {
   const errand = useMemo(() => errandFor({ moon, place, hasIntention: intention !== null, newMoonDays: daysFromNewMoon(moon) }), [moon, place, intention]);
   const prompt = useMemo(() => promptFor(moon, intention !== null), [moon, intention]);
   const [writing, setWriting] = useState(false);
+
+  // a riddle at the quarter moons; solved or told, per night, kept on this phone
+  const riddle = useMemo(() => riddleTonight(moon, userId, night), [moon, userId, night]);
+  const [riddleState, setRiddleState] = useState<{ night: string; state: 'open' | 'solved' | 'told'; tries: number }>({ night, state: 'open', tries: 0 });
+  const [asking, setAsking] = useState(false);
+  const riddleKey = `riddle:${userId}:${night}`;
+  useEffect(() => {
+    AsyncStorage.getItem(riddleKey)
+      .then((v) => setRiddleState(v ? { night, ...JSON.parse(v) } : { night, state: 'open', tries: 0 }))
+      .catch(() => {});
+  }, [riddleKey, night]);
+  const guess = async (text: string) => {
+    if (!riddle) return true;
+    const tries = riddleState.tries + 1;
+    const right = solves(riddle, text);
+    const state = right ? 'solved' : tries >= 3 ? 'told' : 'open';
+    setRiddleState({ night, state, tries });
+    AsyncStorage.setItem(riddleKey, JSON.stringify({ state, tries })).catch(() => {});
+    setAsking(false);
+    const line = right ? gift(moon) : wrong(riddle, tries);
+    setTimeout(() => say(line.text, line.mood), 350);
+    return true;
+  };
+
+  // the room kept for the floating tab bar, not while the keyboard is up (the bar hides then)
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    const on = Keyboard.addListener('keyboardDidShow', () => setTyping(true));
+    const off = Keyboard.addListener('keyboardDidHide', () => setTyping(false));
+    return () => {
+      on.remove();
+      off.remove();
+    };
+  }, []);
   const bond = useMemo(() => bondOf(nights ?? [], night, userId), [nights, night, userId]);
   const rare = useMemo(
     () => rareNight(night, { latitude: place.lat, birthDate: answers?.birth_date, firstNight: bond.firstNight, eclipses }),
@@ -250,7 +285,7 @@ function Night({ userId }: { userId: string }) {
   const lit = `${Math.round(shown.illumination)}% lit`;
   const where = shown.altitude >= 0 ? `${shown.compass} · ${Math.round(shown.altitude)}° up` : 'Under the world';
   return (
-    <View style={[styles.fill, styles.room]}>
+    <View style={[styles.fill, !typing && styles.room]}>
       <View style={styles.top}>
         <Pill icon="pin" onPress={failed && !elsewhen ? refresh : undefined} label={failed ? 'No connection. Tap to try again.' : undefined}>
           {statusOf(shown, source, place, loading, failed, elsewhen)}
@@ -323,6 +358,11 @@ function Night({ userId }: { userId: string }) {
                   linePrompt={prompt.short}
                   onErrand={onErrand}
                   onLine={() => setWriting(true)}
+                  riddle={riddle ? { question: riddle.question, state: riddleState.night === night ? riddleState.state : 'open' } : null}
+                  onRiddle={() => {
+                    if (riddleState.state === 'open') setAsking(true);
+                    else if (riddle) say(riddleState.state === 'solved' ? 'You solved it already. Come back at the next quarter.' : `It was this: ${riddle.answer}`, 'calm');
+                  }}
                 />
               </Animated.View>
             )}
@@ -338,6 +378,18 @@ function Night({ userId }: { userId: string }) {
         onClose={() => setWriting(false)}
         onKeep={keepLine}
       />
+      {riddle && (
+        <LineSheet
+          visible={asking}
+          prompt={{ kind: 'riddle', question: riddle.question, short: 'Your answer', eyebrow: `A riddle · try ${riddleState.tries + 1} of 3` }}
+          initial={null}
+          intention={null}
+          night={nightNumber(night, month) + 1}
+          onClose={() => setAsking(false)}
+          onKeep={guess}
+          action="Answer"
+        />
+      )}
     </View>
   );
 }
