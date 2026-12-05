@@ -121,7 +121,7 @@ Deno.serve(async (req: Request) => {
       try {
         const result = await askModel(model, groq, messages);
         status = result.status;
-        answer = result.status === 200 ? parseAnswer(result.text, chart || facts ? 1600 : 900) : null;
+        answer = result.status === 200 ? parseAnswer(result.text, facts ? 1500 : chart ? 1600 : 900) : null;
         if (result.status === 200 && !answer) formless++;
       } catch {
         status = 504;
