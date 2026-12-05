@@ -16,6 +16,9 @@ import { DIAL_MAX, DIAL_MIN, NightDial } from '../../components/NightDial';
 import { PrintReveal } from '../../components/PrintReveal';
 import { MoonSlot, useMoonLook } from '../../moon/MoonStage';
 import { useMoonTouch } from '../../moon/useMoonTouch';
+import { useShake } from '../../moon/useShake';
+import { bondOf } from '../../nights/bond';
+import { useNights } from '../../nights/NightsProvider';
 import { useSlowPhone } from '../../moon/useSlowPhone';
 import { nightOf } from '../../sky/month';
 import { useProfile } from '../../profile/ProfileProvider';
@@ -24,12 +27,14 @@ import { calculateMoon } from '../../sky/local';
 import { DAY_MS, eclipseNear, marksBetween } from '../../sky/marks';
 import { useSharedMoon } from '../../sky/MoonProvider';
 import { sunVector, trueTurn } from '../../sky/pose';
+import { rareNight } from '../../sky/rare';
 import { useEclipses } from '../../sky/useEclipses';
 import { colors, fonts } from '../../theme';
-import { found, greeting, omen, otherNight, remark } from '../../voice/lines';
+import { dizzy, found, greeting, omen, otherNight, remark, sleepTalk, sleepyGreeting, sulk, tickled, woken } from '../../voice/lines';
 import { useVoice } from '../../voice/useVoice';
 
 const GREET_AFTER_MS = 2200; // after the print has come off the press
+const AWAKE_MS = 5 * 60_000; // rubbed awake under the world, for this long
 const clampDays = (d: number) => Math.max(DIAL_MIN, Math.min(DIAL_MAX, d));
 
 export default function MoonScreen() {
@@ -42,6 +47,12 @@ function Night({ userId }: { userId: string }) {
   const { signs } = useChart();
   const { answers } = useProfile();
   const { eclipses } = useEclipses();
+  const { nights, night, failed: nightsFailed } = useNights();
+  const bond = useMemo(() => bondOf(nights ?? [], night, userId), [nights, night, userId]);
+  const rare = useMemo(
+    () => rareNight(night, { latitude: place.lat, birthDate: answers?.birth_date, firstNight: bond.firstNight, eclipses }),
+    [night, place.lat, answers?.birth_date, bond.firstNight, eclipses],
+  );
   const params = useLocalSearchParams<{ at?: string }>();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [chatting, setChatting] = useState(false);
@@ -64,12 +75,52 @@ function Night({ userId }: { userId: string }) {
   const shown = useMemo(() => (elsewhen ? calculateMoon(place, new Date(base + days * DAY_MS), true) : moon), [elsewhen, place, base, days, moon]);
   const marks = useMemo(() => marksBetween(DIAL_MIN, DIAL_MAX, eclipses, base), [eclipses, base]);
 
+  // Below the horizon the Moon dozes, until rubbed awake.
+  const [awakeUntil, setAwakeUntil] = useState(0);
+  const [clockNow, setClockNow] = useState(Date.now);
+  useEffect(() => {
+    if (awakeUntil <= clockNow) return;
+    const timer = setTimeout(() => setClockNow(Date.now()), awakeUntil - clockNow + 50);
+    return () => clearTimeout(timer);
+  }, [awakeUntil, clockNow]);
+  const asleep = !elsewhen && moon.altitude < 0 && clockNow >= awakeUntil;
+  const wake = useCallback(() => {
+    const now = Date.now();
+    setAwakeUntil(now + AWAKE_MS);
+    setClockNow(now);
+  }, []);
+
+  const sulking = useRef(-1); // taps given while sulking; -1: not sulking
   const tapped = useRef(0);
   const onTap = useCallback(() => {
     if (!quiet) return;
-    const line = remark(shown, tapped.current++);
+    if (asleep) {
+      const line = sleepTalk(tapped.current++);
+      say(line.text, line.mood);
+      return;
+    }
+    if (sulking.current >= 0) {
+      const line = sulk(sulking.current++);
+      if (line.over) sulking.current = -1;
+      say(line.text, line.mood);
+      return;
+    }
+    const line = remark(shown, tapped.current++, { bond, rare: elsewhen ? [] : rare });
     say(line.text, line.mood);
-  }, [quiet, shown, say]);
+  }, [quiet, asleep, shown, bond, rare, elsewhen, say]);
+
+  const rubs = useRef(0);
+  const onRub = useCallback(() => {
+    if (chatting) return;
+    if (asleep) {
+      wake();
+      const line = woken(moon);
+      say(line.text, line.mood);
+    } else if (quiet) {
+      const line = tickled(rubs.current++);
+      say(line.text, line.mood);
+    }
+  }, [chatting, asleep, quiet, wake, moon, say]);
 
   const onOmen = useCallback(async () => {
     if (chatting) return;
@@ -82,7 +133,21 @@ function Night({ userId }: { userId: string }) {
   }, [chatting, userId, say]);
 
   const truth = useSharedValue<number[]>(trueTurn(shown));
-  const { gesture, drag, noticing, gathering, notice } = useMoonTouch(size, { onTap, onOmen });
+  const { gesture, drag, noticing, gathering, notice, wobble } = useMoonTouch(size, { onTap, onOmen, onRub });
+
+  // a shaken phone makes the Moon dizzy, and wakes it
+  const shakes = useRef(0);
+  useShake(focused && !chatting && !finding, () => {
+    wobble();
+    if (asleep) {
+      wake();
+      const line = woken(moon);
+      say(line.text, line.mood);
+      return;
+    }
+    const line = dizzy(shakes.current++);
+    say(line.text, line.mood);
+  });
   const gaze = useSharedValue<number[]>([0, 0]); // straight ahead
   const turn = useDerivedValue(() => {
     const t = truth.get();
@@ -99,20 +164,25 @@ function Night({ userId }: { userId: string }) {
     truth.set(trueTurn(shown));
   }, [shown, truth]);
 
-  // The Moon speaks first, once per opening of the app.
+  // The Moon speaks first, once per opening of the app, when it knows your nights.
   const greeted = useRef(false);
+  const knowsYou = nights !== null || nightsFailed;
   useEffect(() => {
-    if (greeted.current || !focused || chatting) return;
-    const timer = setTimeout(async () => {
+    if (greeted.current || !focused || chatting || !knowsYou) return;
+    const timer = setTimeout(() => {
       greeted.current = true;
-      const key = `seen:${userId}`;
-      const last = await AsyncStorage.getItem(key).catch(() => null);
-      AsyncStorage.setItem(key, String(Date.now())).catch(() => {});
-      const line = greeting({ moon, name: answers?.name ?? null, lastVisit: last ? Number(last) : null });
+      const name = answers?.name ?? null;
+      if (asleep) {
+        const line = sleepyGreeting(name);
+        say(line.text, line.mood);
+        return;
+      }
+      const line = greeting({ moon, name, bond, rare });
+      if (line.sulky) sulking.current = 0;
       say(line.text, line.mood);
     }, GREET_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [focused, chatting, userId, moon, answers, say]);
+  }, [focused, chatting, knowsYou, asleep, moon, answers, bond, rare, say]);
 
   // the dial stopped on another night: the Moon tells of it
   const rest = useCallback((at: number) => {
@@ -157,7 +227,7 @@ function Night({ userId }: { userId: string }) {
     say(line.text, line.mood);
   }, [moon, say]);
 
-  const face = mood ?? (chat.thinking || gathering ? 'stern' : noticing ? 'wonder' : 'calm');
+  const face = asleep && !chatting ? 'asleep' : (mood ?? (chat.thinking || gathering ? 'stern' : noticing ? 'wonder' : 'calm'));
   useMoonLook({ turn, gaze, speech, clock, sun, mood: face, lowQuality: slow }); // drawn by the stage, above all tabs
 
   return (
@@ -168,7 +238,7 @@ function Night({ userId }: { userId: string }) {
           onLayout={onLayout}
           accessible
           accessibilityRole="imagebutton"
-          accessibilityHint="The Moon notices you and speaks. Hold it for tonight's omen."
+          accessibilityHint={asleep ? 'The Moon is asleep under the world. Rub it, or shake the phone, to wake it.' : "The Moon notices you and speaks. Hold it for tonight's omen."}
           onAccessibilityTap={notice}
           accessibilityActions={[{ name: 'longpress', label: "Tonight's omen" }]}
           onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && onOmen()}
