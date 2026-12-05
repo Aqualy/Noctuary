@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Noctuary: find him (AR catch storyboard)</title>
+<!--
+  Storyboard for the AR catch (5 December 2026). Our printed Moon stands in the camera image where the real Moon is,
+  placed by compass heading and the phone's tilt. Find him, hold him in the ring, the camera is pulled in,
+  and he speaks tonight's omen (OMENS in src/voice/lines.ts). Same night as the other mock-ups: 20 Dec 2026, Antwerp.
+  Render one frame with #find, #hold, #pull or #omen; no hash shows all four with captions.
+-->
+<style>
+@font-face { font-family: Jersey; src: url(Jersey15.ttf); }
+@font-face { font-family: Jacquard; src: url(Jacquard24_400Regular.ttf); }
+:root { --paper:#ECE4CE; --slip:#E4DBC2; --band:#D5CCB2; --line:#BDB397; --ink:#26241E; --dim:#5C5543; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #12140E; display: flex; gap: 44px; padding: 30px 44px 44px; align-items: flex-start; font-family: Jersey, monospace; color: var(--ink); }
+body.one { padding: 0; gap: 0; }
+figure { display: flex; flex-direction: column; gap: 18px; }
+figcaption { color: var(--paper); font-size: 22px; line-height: 26px; width: 390px; }
+figcaption b { font-family: Jacquard; font-weight: normal; font-size: 30px; display: block; }
+body.one figcaption { display: none; }
+.phone { width: 390px; height: 844px; position: relative; overflow: hidden; flex: none; background: #0f1626; }
+body:not(.one) .phone { border-radius: 44px; box-shadow: 0 0 0 10px #0b0c08, 0 0 0 11px #2a2c22; }
+.cam { position: absolute; inset: 0; }
+.status { position: absolute; top: 0; left: 0; right: 0; height: 47px; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 34px; font: 600 16px -apple-system, "Segoe UI", sans-serif; color: #fff; z-index: 6; }
+.status i { font-style: normal; letter-spacing: 1px; font-size: 13px; }
+.home { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); z-index: 6; }
+.home.light { background: #fff; }
+.top { position: absolute; top: 52px; left: 20px; right: 20px; display: flex; align-items: center; gap: 10px; z-index: 5; }
+.round { width: 44px; height: 44px; border-radius: 22px; background: rgba(236,228,206,.92); display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 16px; font-size: 18px; background: rgba(236,228,206,.92); white-space: nowrap; }
+.moon { position: absolute; border-radius: 50%; overflow: hidden; z-index: 3; }
+.moon img { position: absolute; width: calc(100% / .86); height: calc(100% / .86); left: calc(-7% / .86); top: calc(-7% / .86); }
+.halo { position: absolute; border-radius: 50%; z-index: 2; background: radial-gradient(circle, rgba(236,228,206,.55) 0%, rgba(236,228,206,.18) 45%, rgba(236,228,206,0) 70%); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 26px 26px 0 0; z-index: 5; padding: 10px 20px 40px; box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 12px; }
+.say { font-size: 27px; line-height: 30px; text-align: center; }
+.small { font-size: 17px; line-height: 21px; color: var(--dim); text-align: center; }
+.primary { height: 56px; border-radius: 16px; background: var(--ink); color: var(--paper); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.subtitle { position: absolute; left: 24px; right: 24px; z-index: 5; text-align: center; color: var(--paper); font-size: 30px; line-height: 34px; text-shadow: 0 2px 0 rgba(0,0,0,.45), 0 0 18px rgba(0,0,0,.6); }
+svg.over { position: absolute; inset: 0; z-index: 4; }
+</style>
+</head>
+<body>
+
+<!-- a camera sky, reused by every frame -->
+<template id="sky">
+  <svg class="cam" viewBox="0 0 390 844" preserveAspectRatio="none">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1220"/><stop offset=".55" stop-color="#1c2a40"/><stop offset="1" stop-color="#3a4760"/></linearGradient>
+    </defs>
+    <rect width="390" height="844" fill="url(#g)"/>
+    <g fill="#cdd6e6" opacity=".7"><circle cx="40" cy="160" r="1"/><circle cx="330" cy="120" r="1.2"/><circle cx="350" cy="330" r=".9"/><circle cx="60" cy="400" r="1"/><circle cx="250" cy="190" r=".8"/><circle cx="170" cy="96" r=".9"/><circle cx="300" cy="460" r="1"/></g>
+    <path d="M0 640 L40 640 L40 612 L66 594 L92 612 L92 630 L150 630 L150 592 L166 592 L166 578 L180 578 L180 630 L232 630 L262 602 L292 630 L292 616 L350 616 L350 642 L390 642 L390 844 L0 844Z" fill="#07090c"/>
+  </svg>
+</template>
+
+<figure>
+  <figcaption><b>1 · Find him</b>The camera opens on the sky. Our Moon stands where the real one is, placed by compass and tilt. Off screen, the edge shows which way he is.</figcaption>
+  <section class="phone" id="find">
+    <div class="sky"></div>
+    <div class="halo" style="left:-96px;top:76px;width:260px;height:260px"></div>
+    <div class="moon" style="left:-40px;top:132px;width:148px;height:148px;transform:rotate(-8deg)"><img src="img/big.png"></div>
+    <svg class="over" viewBox="0 0 390 844">
+      <g stroke="#ECE4CE" fill="none" stroke-width="2" opacity=".75">
+        <circle cx="195" cy="390" r="74" stroke-dasharray="3 6"/>
+        <line x1="195" y1="300" x2="195" y2="326"/><line x1="195" y1="454" x2="195" y2="480"/>
+        <line x1="105" y1="390" x2="131" y2="390"/><line x1="259" y1="390" x2="285" y2="390"/>
+      </g>
+      <path d="M150 345 L112 300" stroke="#ECE4CE" stroke-width="3" fill="none"/><path d="M112 314 L110 298 L126 302" stroke="#ECE4CE" stroke-width="3" fill="none"/>
+    </svg>
+    <div class="top"><span class="round">✕</span><span class="chip">Find him · tonight's errand</span></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <p class="say">Up here. Higher, and to the left.</p>
+      <p class="small" style="margin-top:6px">He is south, 59° up</p>
+    </div>
+    <div class="home"></div>
+  </section>
+</figure>
+
+<figure>
+  <figcaption><b>2 · Hold him</b>Turn until he sits in the ring. He notices you and his eyes open wide. Hold still: the ring prints itself around him, with a tick of haptics.</figcaption>
+  <section class="phone" id="hold">
+    <div class="sky"></div>
+    <div class="halo" style="left:65px;top:260px;width:260px;height:260px"></div>
+    <div class="moon" style="left:121px;top:316px;width:148px;height:148px;transform:rotate(-3deg)"><img src="img/wonder.png"></div>
+    <svg class="over" viewBox="0 0 390 844">
+      <g stroke="#ECE4CE" fill="none" stroke-width="2">
+        <circle cx="195" cy="390" r="92" stroke-dasharray="3 6" opacity=".6"/>
+        <circle cx="195" cy="390" r="100" stroke-width="5" stroke-dasharray="440 629" transform="rotate(-90 195 390)"/>
+      </g>
+    </svg>
+    <div class="top"><span class="round">✕</span><span class="chip">Find him · tonight's errand</span></div>
+    <div class="sheet">
+      <div class="grab"></div>
+      <p class="say">There you are. Hold still…</p>
+      <p class="small" style="margin-top:6px">Keep me in the ring</p>
+    </div>
+    <div class="home"></div>
+  </section>
+</figure>
+
+<figure>
+  <figcaption><b>3 · Pulled in</b>The camera picture rushes towards him: it grows, its edges stretch into printed streaks and close in as paper. A heavy haptic, a low sound. Under a second.</figcaption>
+  <section class="phone" id="pull">
+    <div class="sky" style="transform:scale(2.6);transform-origin:50% 46%;filter:blur(1.5px)"></div>
+    <svg class="over" viewBox="0 0 390 844" id="streaks"></svg>
+    <div class="halo" style="left:-25px;top:170px;width:440px;height:440px;z-index:3"></div>
+    <div class="moon" style="left:35px;top:230px;width:320px;height:320px"><img src="img/wonder.png"></div>
+    <div style="position:absolute;inset:0;z-index:4;background:radial-gradient(ellipse 62% 48% at 50% 46%, rgba(236,228,206,0) 62%, rgba(236,228,206,.85) 88%, #ECE4CE 100%)"></div>
+    <div class="home"></div>
+  </section>
+</figure>
+
+<figure>
+  <figcaption><b>4 · Tonight's omen</b>Up close in the sky, he speaks tonight's omen, with voice, moving mouth and subtitles. Then a slip comes up: caught, the stamp is printed into your month.</figcaption>
+  <section class="phone" id="omen">
+    <div class="sky" style="transform:scale(2.6);transform-origin:50% 46%;filter:blur(3px) brightness(.55)"></div>
+    <div class="halo" style="left:-35px;top:120px;width:460px;height:460px;z-index:3"></div>
+    <div class="moon" style="left:30px;top:180px;width:330px;height:330px"><img src="img/speak.png"></div>
+    <div class="top"><span class="chip">Tonight's omen</span></div>
+    <p class="subtitle" style="top:536px">A long road is made of short nights.</p>
+    <div class="sheet" style="padding-top:10px">
+      <div class="grab"></div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:14px">
+        <div class="moon" style="position:relative;width:52px;height:52px;box-shadow:0 0 0 2px #ECE4CE,0 0 0 4px #26241E"><img src="img/st3.png"></div>
+        <div style="flex:1"><div style="font-size:23px">Caught · Sun 20 Dec</div><div class="small" style="text-align:left">Printed into your month, with the omen</div></div>
+      </div>
+      <div class="primary">Done</div>
+    </div>
+    <div class="home"></div>
+  </section>
+</figure>
+
+<script>
+const show = location.hash.slice(1);
+if (show) { document.body.classList.add('one'); for (const f of document.querySelectorAll('figure')) if (f.querySelector('.phone').id !== show) f.remove(); }
+const sky = document.getElementById('sky');
+for (const d of document.querySelectorAll('.sky')) { d.className = 'cam'; d.appendChild(sky.content.cloneNode(true)); }
+// printed speed streaks for the pull-in frame
+const s = document.getElementById('streaks');
+if (s) {
+  const NS = 'http://www.w3.org/2000/svg', cx = 195, cy = 390;
+  for (let i = 0; i < 46; i++) {
+    const a = (i / 46) * Math.PI * 2 + (i % 3) * 0.05, r0 = 200 + (i % 5) * 18, r1 = r0 + 120 + (i % 4) * 60;
+    const l = document.createElementNS(NS, 'line');
+    for (const [k, v] of Object.entries({ x1: cx + Math.cos(a) * r0, y1: cy + Math.sin(a) * r0 * 1.25, x2: cx + Math.cos(a) * r1, y2: cy + Math.sin(a) * r1 * 1.25, stroke: '#ECE4CE', 'stroke-width': 2 + (i % 3), 'stroke-dasharray': i % 2 ? '2 5' : '' , opacity: .8 })) l.setAttribute(k, v);
+    s.appendChild(l);
+  }
+}
+</script>
+</body>
+</html>
