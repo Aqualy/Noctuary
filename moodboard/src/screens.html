@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Noctuary: a Moon you keep for a month (mock-ups)</title>
+<!--
+  Mock-ups for the "lunar month" direction (PLAN.md, 5 December 2026). Not app code.
+  Example night: Sunday 20 December 2026, 21:00, Antwerp. Every sky number is real (astronomy-engine):
+  85 % lit, 11 days old, south, 59 deg up, 368 thousand km; lunar month from the new moon of 9 December;
+  21 Dec solstice, 24 Dec closest full moon of 2026 (356,729 km), 27 Dec Jupiter 2.6 deg from the Moon.
+  Render one phone with #moon, #catch, #month or #you; no hash shows all four.
+-->
+<style>
+@font-face { font-family: Jersey; src: url(Jersey15.ttf); }
+@font-face { font-family: Jacquard; src: url(Jacquard24_400Regular.ttf); }
+:root { --paper:#ECE4CE; --band:#D5CCB2; --line:#BDB397; --ink:#26241E; --dim:#5C5543; --moss:#3C4A2A; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #12140E; display: flex; gap: 48px; padding: 48px; align-items: flex-start; font-family: Jersey, monospace; color: var(--ink); }
+body.one { padding: 0; gap: 0; background: var(--paper); }
+.phone { width: 390px; height: 844px; background: var(--paper); position: relative; overflow: hidden; display: flex; flex-direction: column; flex: none; }
+body:not(.one) .phone { border-radius: 44px; box-shadow: 0 0 0 10px #0b0c08, 0 0 0 11px #2a2c22; }
+.status { height: 47px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 34px; font: 600 16px -apple-system, "Segoe UI", sans-serif; color: var(--ink); }
+.status i { font-style: normal; letter-spacing: 1px; font-size: 13px; }
+.home { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); }
+.body { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+/* the app's own pieces (Section.tsx, Button.tsx, tabs) */
+.caption { min-height: 34px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; border-top: 2px solid var(--line); border-bottom: 2px solid var(--line); margin-top: -2px; color: var(--dim); font-size: 17px; letter-spacing: .5px; text-transform: uppercase; }
+.caption u { color: var(--ink); font-size: 18px; text-transform: none; letter-spacing: 0; }
+.fact { font-size: 22px; line-height: 26px; padding: 5px 14px; }
+.fact.dim { color: var(--dim); font-size: 19px; line-height: 23px; }
+.title { font-family: Jacquard; font-size: 38px; line-height: 40px; padding: 6px 14px 2px; }
+.btn { min-height: 54px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 2px solid var(--line); border-bottom: 2px solid var(--line); background: var(--band); margin-top: -2px; font-size: 24px; }
+.btn span { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.btn.plain { background: transparent; border-color: transparent; min-height: 48px; font-size: 21px; }
+.btn.done span { text-decoration: none; color: var(--dim); }
+.btn small { font-size: 17px; color: var(--dim); }
+.tabs { display: flex; background: var(--band); flex: none; padding-bottom: 34px; }
+.tabs div { min-height: 50px; padding: 0 16px; display: flex; align-items: center; border-top: 2px solid var(--line); color: var(--dim); font-size: 20px; }
+.tabs div.open { background: var(--paper); border-top-color: var(--paper); color: var(--ink); }
+.tabs .rest { flex: 1; }
+.moon { position: relative; border-radius: 50%; overflow: hidden; flex: none; }
+.moon img { position: absolute; width: calc(100% / .86); height: calc(100% / .86); left: calc(-7% / .86 * 1); top: calc(-7% / .86 * 1); }
+.say { font-size: 27px; line-height: 30px; text-align: center; padding: 0 18px 8px; }
+.note { position: absolute; font-size: 15px; color: #c4572e; font-family: -apple-system, "Segoe UI", sans-serif; }
+
+/* Moon page */
+.dial { height: 58px; position: relative; border-top: 2px solid var(--line); margin-top: 2px; flex: none; }
+.dial svg { position: absolute; inset: 0; }
+
+/* Catch */
+.lens { width: 330px; height: 330px; border-radius: 50%; overflow: hidden; position: relative; margin: 8px auto 6px; flex: none; box-shadow: 0 0 0 2px var(--ink), 0 0 0 7px var(--paper), 0 0 0 9px var(--ink); }
+.lens svg { position: absolute; inset: 0; }
+.hold { height: 6px; margin: 2px 14px 8px; border: 2px solid var(--ink); position: relative; }
+.hold::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 62%; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px); }
+
+/* Month */
+.ring { position: relative; height: 372px; flex: none; }
+.ring > * { position: absolute; }
+.stamp { border-radius: 50%; overflow: hidden; }
+.stamp img { position: absolute; width: calc(100% / .86); height: calc(100% / .86); left: calc(-7% / .86); top: calc(-7% / .86); }
+.caught { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink); }
+.tonight { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink), 0 0 0 6px var(--paper), 0 0 0 7px var(--ink); }
+.future { border: 2px dotted var(--dim); background: var(--paper); }
+.missed { border: 2px dotted var(--line); }
+.mark { width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
+.rare { font-size: 18px; line-height: 18px; color: var(--ink); width: 18px; text-align: center; }
+.legend { display: flex; justify-content: center; gap: 16px; font-size: 17px; color: var(--dim); padding: 2px 0 6px; }
+
+/* You */
+.toggle { display: flex; gap: 6px; font-size: 21px; }
+.toggle b { font-weight: normal; padding: 2px 8px; border: 2px solid var(--ink); }
+.toggle b.on { background: var(--ink); color: var(--paper); }
+.toggle b.off { border-color: var(--line); color: var(--dim); }
+.row { display: flex; align-items: center; justify-content: space-between; padding-right: 14px; }
+.row u { font-size: 20px; }
+</style>
+</head>
+<body>
+
+<!-- 1. MOON PAGE ------------------------------------------------------------------------>
+<section class="phone" id="moon">
+  <div class="status"><span>21:00</span><i>●●● ◔</i></div>
+  <div class="body">
+    <div class="moon" style="width:270px;height:270px;margin:4px auto 6px"><img src="img/big.png"></div>
+    <p class="say">Three nights in a row, Lamplighter. I am high in the south tonight.</p>
+    <div class="dial"><svg id="dialsvg" width="390" height="58"></svg></div>
+    <div class="caption">Live from Antwerp, 21:00</div>
+    <div class="title" style="font-size:34px;line-height:36px">Waxing Gibbous</div>
+    <p class="fact">*85% lit, 11 days old, 59° up</p>
+    <div class="caption" style="margin-top:4px">Tonight <u>Not tonight</u></div>
+    <div class="btn"><span>Catch me in the south</span>→</div>
+    <div class="btn"><span>Write tonight's line</span><small>one step taken?</small></div>
+    <div class="btn"><span>Ask the Moon</span>→</div>
+  </div>
+  <div class="tabs"><div class="open">MOON</div><div>MONTH</div><div>YOU</div><div class="rest"></div></div>
+  <div class="home"></div>
+</section>
+
+<!-- 2. CATCH ------------------------------------------------------------------------------>
+<section class="phone" id="catch">
+  <div class="status"><span>21:04</span><i>●●● ◔</i></div>
+  <div class="body">
+    <div class="caption">Tonight's errand <u>Close</u></div>
+    <div class="title">Catch me</div>
+    <div class="lens">
+      <svg viewBox="0 0 330 330" width="330" height="330">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#0f1626"/><stop offset=".62" stop-color="#1d2a3f"/><stop offset="1" stop-color="#34425a"/>
+          </linearGradient>
+          <radialGradient id="glow"><stop offset="0" stop-color="#fffbe8" stop-opacity=".55"/><stop offset="1" stop-color="#fffbe8" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="330" height="330" fill="url(#sky)"/>
+        <g fill="#cdd6e6" opacity=".7"><circle cx="40" cy="70" r="1"/><circle cx="260" cy="40" r="1.2"/><circle cx="290" cy="150" r=".9"/><circle cx="70" cy="180" r="1"/><circle cx="210" cy="95" r=".8"/><circle cx="120" cy="40" r=".9"/></g>
+        <!-- the real Moon in the camera, up and to the left of the centre -->
+        <circle cx="128" cy="112" r="40" fill="url(#glow)"/>
+        <circle cx="128" cy="112" r="11" fill="#f7f2df"/>
+        <path d="M128 101 a11 11 0 0 0 -4 21.3 a14 11 0 0 1 0 -21.3z" fill="#9aa1a8" opacity=".55"/>
+        <!-- rooftops -->
+        <path d="M0 268 L30 268 L30 250 L52 236 L74 250 L74 262 L120 262 L120 232 L134 232 L134 222 L144 222 L144 262 L190 262 L214 240 L238 262 L238 252 L290 252 L290 270 L330 270 L330 330 L0 330Z" fill="#07090c"/>
+        <!-- the printed reticle, in paper colour over the camera -->
+        <g stroke="#ECE4CE" fill="none" stroke-width="2">
+          <circle cx="165" cy="165" r="62" stroke-dasharray="3 5"/>
+          <line x1="165" y1="88" x2="165" y2="118"/><line x1="165" y1="212" x2="165" y2="242"/>
+          <line x1="88" y1="165" x2="118" y2="165"/><line x1="212" y1="165" x2="242" y2="165"/>
+          <circle cx="165" cy="165" r="3" fill="#ECE4CE"/>
+          <!-- where the app expects the Moon: a printed ring around it -->
+          <circle cx="128" cy="112" r="20" stroke-width="2.5"/>
+          <path d="M159 157 L138 126" stroke-width="2.5"/><path d="M137 136 L137 125 L147 128" stroke-width="2.5"/>
+        </g>
+        <text x="56" y="78" fill="#ECE4CE" font-family="Jersey" font-size="18">the Moon</text>
+      </svg>
+    </div>
+    <p class="say" style="padding-bottom:2px">A little higher. A little left.</p>
+    <p class="fact dim" style="text-align:center">Hold still on me for a moment</p>
+    <div class="hold"></div>
+    <div class="dial" style="height:50px"><svg id="tape" width="390" height="50"></svg></div>
+    <p class="fact">*Me: south, 59° up</p>
+    <p class="fact">*You: 52° up, 6° too far right</p>
+    <div style="flex:1"></div>
+    <div class="btn"><span>I see it with my own eyes</span>→</div>
+    <div class="btn plain"><span>Not tonight</span></div>
+  </div>
+  <div style="height:34px;flex:none"></div>
+  <div class="home"></div>
+</section>
+
+<!-- 3. MONTH ------------------------------------------------------------------------------>
+<section class="phone" id="month">
+  <div class="status"><span>21:00</span><i>●●● ◔</i></div>
+  <div class="body">
+    <div class="caption">From the new moon of 9 December</div>
+    <div class="ring" id="ring"></div>
+    <div class="legend"><span>◎ caught</span><span>• written</span><span>✦ rare night</span></div>
+    <div class="caption">Thu 17 Dec, first quarter</div>
+    <p class="fact">*“Finished the dial. It ticks like a cricket.”</p>
+    <p class="fact dim">The Moon: “A cricket that counts nights. Keep it.”</p>
+    <div class="caption">Your intention</div>
+    <p class="fact">*To make one thing I would open every night.</p>
+    <div class="caption">Rare nights coming</div>
+    <p class="fact">*Mon 21, the longest night</p>
+    <p class="fact">*Thu 24, the closest full moon of the year</p>
+  </div>
+  <div class="tabs"><div>MOON</div><div class="open">MONTH</div><div>YOU</div><div class="rest"></div></div>
+  <div class="home"></div>
+</section>
+
+<!-- 4. YOU --------------------------------------------------------------------------------->
+<section class="phone" id="you">
+  <div class="status"><span>21:00</span><i>●●● ◔</i></div>
+  <div class="body">
+    <div class="caption">Sam, born 12 March 2003, Ghent <u>Change</u></div>
+    <div style="position:relative;height:262px;flex:none"><svg id="wheel" width="390" height="262"></svg>
+      <div class="moon" style="position:absolute;left:150px;top:86px;width:90px;height:90px"><img src="img/mid.png"></div></div>
+    <p class="fact">*Rising Leo · Sun Pisces · Moon Libra</p>
+    <div class="btn plain"><span>Read my chart</span></div>
+    <div class="caption">The Moon remembers</div>
+    <div class="row"><p class="fact">*You build an app about me</p><u>Forget</u></div>
+    <div class="row"><p class="fact">*Your sister lives in Lyon</p><u>Forget</u></div>
+    <div class="caption">Calls</div>
+    <div class="row"><p class="fact">Call me when I rise</p><div class="toggle"><b class="on">On</b><b class="off">Off</b></div></div>
+    <p class="fact dim">At most once a night, never by day.</p>
+    <div class="btn"><span>Where you look from: Antwerp</span>→</div>
+    <div class="btn"><span>Sign out</span>→</div>
+  </div>
+  <div class="tabs"><div>MOON</div><div>MONTH</div><div class="open">YOU</div><div class="rest"></div></div>
+  <div class="home"></div>
+</section>
+
+<script>
+const show = location.hash.slice(1);
+if (show) { document.body.classList.add('one'); for (const s of document.querySelectorAll('.phone')) if (s.id !== show) s.remove(); }
+const NS = 'http://www.w3.org/2000/svg';
+const PLAIN = String.fromCharCode(0xfe0e); // text glyph, not emoji (as in ChartWheel.tsx)
+const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; parent?.appendChild(e); return e; };
+
+// Night dial: a ruler of nights, needle in the middle (NightDial.tsx), today the 20th.
+const dial = document.getElementById('dialsvg');
+if (dial) {
+  for (let d = -9; d <= 9; d++) {
+    const x = 195 + d * 22, date = 20 + d;
+    el('line', { x1: x, y1: 2, x2: x, y2: d % 7 === 0 ? 22 : 14, stroke: '#5C5543', 'stroke-width': 2 }, dial);
+    if (date === 17 || date === 24) el('text', { x, y: 38, 'text-anchor': 'middle', 'font-family': 'Jersey', 'font-size': 18, fill: '#26241E' }, dial, date === 17 ? '◐' : '○');
+    if (d % 3 === 0 && date !== 17 && date !== 24 && date !== 20) el('text', { x, y: 38, 'text-anchor': 'middle', 'font-family': 'Jersey', 'font-size': 16, fill: '#5C5543' }, dial, String(((date - 1) % 31) + 1));
+  }
+  el('line', { x1: 195, y1: 0, x2: 195, y2: 30, stroke: '#26241E', 'stroke-width': 3 }, dial);
+  el('text', { x: 195, y: 52, 'text-anchor': 'middle', 'font-family': 'Jersey', 'font-size': 18, fill: '#26241E' }, dial, 'Sun 20 Dec');
+}
+
+// Catch: a compass tape, the Moon's mark at south, the needle where the phone points (6 degrees right).
+const tape = document.getElementById('tape');
+if (tape) {
+  for (let d = -40; d <= 40; d += 5) {
+    const x = 195 + (d - 6) * 4.4, name = { '-45': 'SE', 0: 'S', 45: 'SW' }[d];
+    el('line', { x1: x, y1: 2, x2: x, y2: d % 15 === 0 ? 18 : 10, stroke: '#5C5543', 'stroke-width': 2 }, tape);
+    if (d % 15 === 0) el('text', { x, y: 38, 'text-anchor': 'middle', 'font-family': 'Jersey', 'font-size': 17, fill: '#5C5543' }, tape, d === 0 ? 'S' : (d > 0 ? '+' : '') + d + '°');
+  }
+  const mx = 195 - 6 * 4.4;
+  el('circle', { cx: mx, cy: 12, r: 7, fill: '#26241E' }, tape);
+  el('line', { x1: 195, y1: 0, x2: 195, y2: 26, stroke: '#26241E', 'stroke-width': 3 }, tape);
+}
+
+// Month ring: 30 nights from 9 Dec around the live Moon, clockwise from the top.
+const ring = document.getElementById('ring');
+if (ring) {
+  const cx = 195, cy = 186, R = 152, add = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); ring.appendChild(t.content.firstChild); };
+  add(`<div class="moon" style="left:${cx - 78}px;top:${cy - 78}px;width:156px;height:156px"><img src="img/mid.png"></div>`);
+  const stamps = [25, 55, 90, 125, 180, 235, 270, 305, 340];
+  const visited = new Set([0, 1, 3, 4, 5, 7, 8, 9, 10, 11]), caught = new Set([1, 4, 5, 8, 10]), written = new Set([0, 3, 4, 7, 8, 9, 10]);
+  const rare = { 12: '✦', 15: '✦', 18: '✦' }, today = 11;
+  for (let k = 0; k < 30; k++) {
+    const a = -Math.PI / 2 + (k / 30) * Math.PI * 2, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+    const e = (k * 12.19 + 2) % 360;
+    const near = stamps.reduce((b, s, i) => (Math.abs(s - e) < Math.abs(stamps[b] - e) ? i : b), 0);
+    const size = k === today ? 40 : 26;
+    if (visited.has(k)) {
+      add(`<div class="stamp ${k === today ? 'tonight' : caught.has(k) ? 'caught' : ''}" style="left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;position:absolute"><img src="img/st${near}.png"></div>`);
+    } else {
+      add(`<div class="stamp ${k < today ? 'missed' : 'future'}" style="left:${x - 11}px;top:${y - 11}px;width:22px;height:22px"></div>`);
+      if (k > today) {
+        // a printed phase glyph for coming nights
+        const lit = (1 - Math.cos((e * Math.PI) / 180)) / 2;
+        add(`<div style="left:${x - 4}px;top:${y - 4}px;width:8px;height:8px;border-radius:50%;background:${lit > .5 ? '#5C5543' : 'transparent'};border:1.5px solid #5C5543"></div>`);
+      }
+    }
+    const out = R + (k === today ? 30 : 22);
+    const mx = cx + Math.cos(a) * out, my = cy + Math.sin(a) * out;
+    if (written.has(k)) add(`<div class="mark" style="left:${mx - 3}px;top:${my - 3}px"></div>`);
+    if (rare[k]) add(`<div class="rare" style="left:${mx - 9}px;top:${my - 9}px">${rare[k]}</div>`);
+  }
+}
+
+// Chart wheel: two rings of signs, dotted band, a few planets (ChartWheel.tsx look).
+const wheel = document.getElementById('wheel');
+if (wheel) {
+  const cx = 195, cy = 131, signs = '♈♉♊♋♌♍♎♏♐♑♒♓';
+  el('circle', { cx, cy, r: 126, fill: 'none', stroke: '#26241E', 'stroke-width': 2 }, wheel);
+  el('circle', { cx, cy, r: 100, fill: 'none', stroke: '#26241E', 'stroke-width': 2 }, wheel);
+  el('circle', { cx, cy, r: 58, fill: 'none', stroke: '#BDB397', 'stroke-width': 2 }, wheel);
+  for (let i = 0; i < 12; i++) {
+    const a = Math.PI + (i * Math.PI) / 6;
+    el('line', { x1: cx + Math.cos(a) * 100, y1: cy - Math.sin(a) * 100, x2: cx + Math.cos(a) * 126, y2: cy - Math.sin(a) * 126, stroke: '#26241E', 'stroke-width': 1.5 }, wheel);
+    const b = a + Math.PI / 12;
+    el('text', { x: cx + Math.cos(b) * 113, y: cy - Math.sin(b) * 113 + 6, 'text-anchor': 'middle', 'font-size': 16, fill: '#26241E', 'font-family': 'Segoe UI Symbol' }, wheel, signs[(i + 4) % 12] + PLAIN);
+  }
+  // sector i (counter-clockwise from the left) holds sign (i + 4) % 12: Leo rising, Sun in Pisces, Moon in Libra
+  const planets = [['☉', 7.35], ['☿', 7.75], ['♀', 8.5], ['♂', 4.5], ['♃', 10.4], ['♄', 1.5], ['☽', 2.5]];
+  for (const [g, i] of planets) {
+    const a = Math.PI + (i * Math.PI) / 6;
+    el('text', { x: cx + Math.cos(a) * 80, y: cy - Math.sin(a) * 80 + 6, 'text-anchor': 'middle', 'font-size': 17, fill: '#26241E', 'font-family': 'Segoe UI Symbol' }, wheel, g + PLAIN);
+  }
+}
+</script>
+</body>
+</html>
