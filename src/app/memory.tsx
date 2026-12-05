@@ -1,9 +1,10 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { supabase } from '../../utils/supabase';
 import { useSession } from '../auth/SessionProvider';
 import { Button } from '../components/Button';
+import { ConfirmButton } from '../components/ConfirmButton';
 import { Page } from '../components/Page';
 import { PlacePicker } from '../components/PlacePicker';
 import { Caption, Fact, Section, Words } from '../components/Section';
@@ -12,11 +13,6 @@ import { useSharedMoon } from '../sky/MoonProvider';
 import { colors, fonts } from '../theme';
 
 type Memory = { id: string; kind: string; text: string };
-
-function confirm(title: string, text: string, action: () => void) {
-  if (Platform.OS === 'web') action(); // Alert does nothing on the web, which is only used for testing
-  else Alert.alert(title, text, [{ text: 'Cancel', style: 'cancel' }, { text: 'Forget', style: 'destructive', onPress: action }]);
-}
 
 export default function MemoryScreen() {
   const { session } = useSession();
@@ -60,10 +56,8 @@ function Memories({ userId }: { userId: string }) {
     if (!error) await load();
   };
   const one = (m: Memory) => forget(() => supabase.from('memories').delete().eq('id', m.id), 'Forgotten.');
-  const all = () =>
-    confirm('Forget everything?', 'The Moon forgets all it knows about you.', () => forget(() => supabase.from('memories').delete().eq('user_id', userId), 'All forgotten.'));
-  const talks = () =>
-    confirm('Delete all talks?', 'All questions and answers are deleted.', () => forget(() => supabase.from('messages').delete().eq('user_id', userId), 'All talks are deleted.'));
+  const all = () => forget(() => supabase.from('memories').delete().eq('user_id', userId), 'All forgotten.');
+  const talks = () => forget(() => supabase.from('messages').delete().eq('user_id', userId), 'All talks are deleted.');
 
   const head = (
     <View>
@@ -90,8 +84,26 @@ function Memories({ userId }: { userId: string }) {
 
   const foot = (
     <View style={styles.foot}>
-      {memories !== null && memories.length > 0 && <Button label="Forget everything" onPress={all} disabled={busy} mark="×" />}
-      <Button label="Delete all talks" onPress={talks} disabled={busy} mark="×" />
+      {memories !== null && memories.length > 0 && (
+        <ConfirmButton
+          label="Forget everything"
+          mark="×"
+          disabled={busy}
+          title="Forget everything?"
+          message="The Moon forgets all it knows about you."
+          action="Forget"
+          onConfirm={all}
+        />
+      )}
+      <ConfirmButton
+        label="Delete all talks"
+        mark="×"
+        disabled={busy}
+        title="Delete all talks?"
+        message="All questions and answers are deleted."
+        action="Delete"
+        onConfirm={talks}
+      />
       <Section title="Where you look from">
         <Fact>{place.name}</Fact>
         {choosing ? (
