@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SessionProvider, useSession } from '../auth/SessionProvider';
 import { ProfileProvider, useProfile } from '../profile/ProfileProvider';
+import { NightsProvider } from '../nights/NightsProvider';
 import { MoonProvider } from '../sky/MoonProvider';
 import { colors } from '../theme';
 
@@ -25,7 +26,7 @@ function Screens() {
   }, [loading]);
 
   if (loading) return <View style={styles.screen} />;
-  return (
+  const screens = (
     <Stack screenOptions={{ headerShown: false, contentStyle: styles.screen, animation: 'fade' }}>
       <Stack.Protected guard={session !== null && status === 'new'}>
         <Stack.Screen name="ritual" />
@@ -39,6 +40,8 @@ function Screens() {
       </Stack.Protected>
     </Stack>
   );
+  // the nights belong to whoever is signed in
+  return session ? <NightsProvider userId={session.user.id}>{screens}</NightsProvider> : screens;
 }
 
 export default function RootLayout() {

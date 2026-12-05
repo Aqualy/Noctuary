@@ -7,7 +7,7 @@ import { Glyph } from '../../components/NightDial';
 import { Fact, Section, Words } from '../../components/Section';
 import { MoonSlot, useMoonRemeasure } from '../../moon/MoonStage';
 import { MoonStamp } from '../../moon/MoonStamp';
-import { useNights, type Night } from '../../nights/useNights';
+import { useNights, type Night } from '../../nights/NightsProvider';
 import { folkloreFor } from '../../sky/folklore';
 import { calculateMoon } from '../../sky/local';
 import { sunVector, trueTurn } from '../../sky/pose';
@@ -28,13 +28,13 @@ function lookOf(localDate: string, place: { name: string; lat: number; lon: numb
 
 export default function AlmanacScreen() {
   const { session } = useSession();
-  return session ? <Almanac userId={session.user.id} /> : null;
+  return session ? <Almanac /> : null;
 }
 
-function Almanac({ userId }: { userId: string }) {
+function Almanac() {
   const { moon, source, failed, loading, place, refresh } = useSharedMoon();
   const { eclipses, failed: noEclipses, load: loadEclipses } = useEclipses();
-  const { nights, words, tonight, failed: noNights, busy, message, load, save, remove } = useNights(userId);
+  const { nights, words, tonight, failed: noNights, busy, message, load, remove } = useNights();
   const remeasure = useMoonRemeasure(); // after a scroll, the next glide starts from where the eyes are now
   const looks = useMemo(() => new Map((nights ?? []).map((n) => [n.id, lookOf(n.local_date, place)])), [nights, place]);
 
@@ -100,7 +100,6 @@ function Almanac({ userId }: { userId: string }) {
 
       <Section title="Your book of nights">
         {message && <Words alarm>{message}</Words>}
-        {nights !== null && !tonight && <Button label="Save this night" onPress={() => save(moon)} busy={busy} mark="+" />}
         {noNights && (
           <>
             <Words>Your saved nights could not be loaded.</Words>
@@ -108,7 +107,7 @@ function Almanac({ userId }: { userId: string }) {
           </>
         )}
         {nights === null && !noNights && <ActivityIndicator style={styles.wait} color={colors.ink} />}
-        {nights?.length === 0 && <Words>No saved nights yet. Each night you save is printed here, with what the Moon told you.</Words>}
+        {nights?.length === 0 && <Words>Each night you open the Moon is printed here, with what it told you.</Words>}
       </Section>
     </View>
   );

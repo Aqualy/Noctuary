@@ -2,7 +2,7 @@
 
 Working title. Read this before every task. Background and alternatives are in `PROJECT-PLAN.md`, one folder up; if they disagree, this file wins.
 
-**Status:** first version approved 23 November 2026. The direction "a Moon you keep for a month" (creature, errands, journal) and its modern look (`moodboard/v2/`) were approved on 5 December 2026. The AR catch ("find him", `moodboard/ar/`) was proposed on 5 December and waits for approval. No code for this direction yet.
+**Status:** first version approved 23 November 2026. The direction "a Moon you keep for a month" (creature, errands, journal) and its modern look (`moodboard/v2/`) were approved on 5 December 2026. The AR catch ("find him", `moodboard/ar/`) and finding him "under the world" were approved the same day; building has started.
 
 ## Who and when
 
@@ -117,7 +117,8 @@ One a night, chosen from what is really possible tonight. "Not tonight" sets it 
 | Find my companion | a planet within 5° | Catch; the reticle also marks the planet |
 | See the ghost | crescent under 15 % lit, after dusk | Catch, then "did the dark part glow?" (earthshine) |
 | Find me by day | up while the Sun is up | Catch |
-| The dark task | the Moon is down all evening, or new moon | write the intention or tonight's line |
+| Find me under the world | the Moon is below your horizon | Catch, pointing the phone down: he peeks up through the ground |
+| The dark task | new moon (within a day): he is lost in the Sun's glare | write the intention |
 
 ### Journal
 
@@ -276,4 +277,4 @@ Chosen by the user on 24 November 2026 from mock-ups (A2). Reference `videoframe
 
 ## Next step
 
-The user approves the AR storyboard (`moodboard/ar/`); then step 1 (data).
+Step 1 (data).

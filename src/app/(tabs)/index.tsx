@@ -17,7 +17,7 @@ import { PrintReveal } from '../../components/PrintReveal';
 import { MoonSlot, useMoonLook } from '../../moon/MoonStage';
 import { useMoonTouch } from '../../moon/useMoonTouch';
 import { useSlowPhone } from '../../moon/useSlowPhone';
-import { nightOf } from '../../nights/useNights';
+import { nightOf } from '../../sky/month';
 import { useProfile } from '../../profile/ProfileProvider';
 import { useChart } from '../../profile/useChart';
 import { calculateMoon } from '../../sky/local';
