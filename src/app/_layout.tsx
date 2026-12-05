@@ -34,6 +34,7 @@ function Screens() {
       <Stack.Protected guard={session !== null && status !== 'new'}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="memory" options={{ animation: 'default' }} />
+        <Stack.Screen name="catch" options={{ presentation: 'fullScreenModal', animation: 'fade', contentStyle: { backgroundColor: '#14170F' } }} />
       </Stack.Protected>
       <Stack.Protected guard={session === null}>
         <Stack.Screen name="gate" />

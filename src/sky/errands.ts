@@ -80,3 +80,13 @@ export function daysFromNewMoon(moon: MoonState): number {
   return Math.min(age, 29.53 - age);
 }
 
+
+// Where a companion planet stands now, for the Catch screen.
+export function planetAt(name: string, place: Place, at = new Date()): { azimuth: number; altitude: number } | null {
+  const body = PLANETS.find(([, n]) => n === name)?.[0];
+  if (!body) return null;
+  const observer = new Observer(place.lat, place.lon, 0);
+  const eq = Equator(body, at, observer, true, true);
+  const h = Horizon(at, observer, eq.ra, eq.dec, 'normal');
+  return { azimuth: h.azimuth, altitude: h.altitude };
+}

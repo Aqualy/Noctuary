@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useClock } from '@shopify/react-native-skia';
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -10,7 +10,6 @@ import { useSession } from '../../auth/SessionProvider';
 import { useChat } from '../../chat/useChat';
 import { ChatSheet } from '../../components/ChatSheet';
 import { LineSheet } from '../../components/LineSheet';
-import { MoonFinder } from '../../components/MoonFinder';
 import { Tonight } from '../../components/Tonight';
 import { Fab, InkButton, Pill } from '../../components/ui';
 import { promptFor, replyTo } from '../../journal/prompts';
@@ -35,7 +34,7 @@ import { useEclipses } from '../../sky/useEclipses';
 import type { MoonState, Place, Source } from '../../sky/types';
 import { clockTime, dayTime } from '../../sky/when';
 import { colors, fonts } from '../../theme';
-import { dizzy, found, greeting, omen, otherNight, remark, sleepTalk, sleepyGreeting, sulk, tickled, woken } from '../../voice/lines';
+import { dizzy, greeting, omen, otherNight, remark, sleepTalk, sleepyGreeting, sulk, tickled, woken } from '../../voice/lines';
 import { useVoice } from '../../voice/useVoice';
 
 const GREET_AFTER_MS = 2200; // after the print has come off the press
@@ -66,7 +65,6 @@ function Night({ userId }: { userId: string }) {
   const params = useLocalSearchParams<{ at?: string }>();
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [chatting, setChatting] = useState(false);
-  const [finding, setFinding] = useState(false);
 
   const focused = useIsFocused(); // no drawing behind another tab
   const slow = useSlowPhone();
@@ -147,7 +145,7 @@ function Night({ userId }: { userId: string }) {
 
   // a shaken phone makes the Moon dizzy, and wakes it
   const shakes = useRef(0);
-  useShake(focused && !chatting && !finding, () => {
+  useShake(focused && !chatting, () => {
     wobble();
     if (asleep) {
       wake();
@@ -218,7 +216,6 @@ function Night({ userId }: { userId: string }) {
     const target = clampDays((Date.parse(params.at) - now) / DAY_MS);
     router.setParams({ at: undefined });
     setChatting(false);
-    setFinding(false);
     setBase(now);
     offset.value = withTiming(target, { duration: 1200 }, (done) => {
       if (done) scheduleOnRN(rest, target);
@@ -232,17 +229,12 @@ function Night({ userId }: { userId: string }) {
     setSize({ width, height });
   };
 
-  const onFound = useCallback(() => {
-    const line = found(moon);
-    say(line.text, line.mood);
-  }, [moon, say]);
-
   const face = asleep && !chatting ? 'asleep' : (mood ?? (chat.thinking || gathering ? 'stern' : noticing ? 'wonder' : 'calm'));
   useMoonLook({ turn, gaze, speech, clock, sun, mood: face, lowQuality: slow }); // drawn by the stage, above all tabs
 
   const onErrand = () => {
     if (!errand.catch) setWriting(true);
-    else setFinding(true);
+    else router.push('/catch' as Href);
   };
 
   const keepLine = async (line: string) => {
@@ -283,7 +275,7 @@ function Night({ userId }: { userId: string }) {
             </MoonSlot>
           </View>
         </GestureDetector>
-        {!chatting && !finding && !elsewhen && <Fab icon="ask" label="Ask the Moon" onPress={() => setChatting(true)} style={styles.fab} />}
+        {!chatting && !elsewhen && <Fab icon="ask" label="Ask the Moon" onPress={() => setChatting(true)} style={styles.fab} />}
       </View>
       <View style={styles.words}>
         {subtitle !== '' ? (
@@ -307,10 +299,6 @@ function Night({ userId }: { userId: string }) {
               stop();
             }}
           />
-        </Animated.View>
-      ) : finding ? (
-        <Animated.View entering={FadeInDown.duration(320)}>
-          <MoonFinder moon={moon} onFound={onFound} onClose={() => setFinding(false)} />
         </Animated.View>
       ) : (
         <Animated.View entering={FadeIn.duration(300)}>
