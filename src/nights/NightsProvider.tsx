@@ -116,9 +116,16 @@ function useNightStore(userId: string) {
     [load],
   );
 
+  // Tonight's row is made first if the automatic save has not happened yet; an update that changes no row counts as failed.
   const changeTonight = useCallback(
-    (patch: NightChange) => change('Tonight could not be kept. Try again.', () => supabase.from('nights').update(patch).eq('user_id', userId).eq('local_date', night)),
-    [change, userId, night],
+    (patch: NightChange) =>
+      change('Tonight could not be kept. Try again.', async () => {
+        const base = { local_date: night, phase: moon.phaseName, illumination: moon.illumination, month_start: monthOfNight(night).key };
+        await supabase.from('nights').upsert(base, { onConflict: 'user_id,local_date', ignoreDuplicates: true });
+        const { data, error } = await supabase.from('nights').update(patch).eq('user_id', userId).eq('local_date', night).select('id');
+        return { error: error ?? (data?.length ? null : new Error('no night')) };
+      }),
+    [change, userId, night, moon],
   );
 
   const setIntention = useCallback(

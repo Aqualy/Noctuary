@@ -6,6 +6,7 @@ export const colors = {
   frame: '#12140E',
   paper: '#ECE4CE',
   band: '#D5CCB2',
+  slip: '#E4DBC2', // a slip of paper laid on the page (cards)
   line: '#BDB397',
   ink: '#26241E',
   dim: '#5C5543',

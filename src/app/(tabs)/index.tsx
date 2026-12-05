@@ -8,10 +8,12 @@ import Animated, { FadeIn, FadeInDown, FadeOut, useDerivedValue, useSharedValue,
 import { scheduleOnRN } from 'react-native-worklets';
 import { useSession } from '../../auth/SessionProvider';
 import { useChat } from '../../chat/useChat';
-import { Button } from '../../components/Button';
 import { ChatSheet } from '../../components/ChatSheet';
+import { LineSheet } from '../../components/LineSheet';
 import { MoonFinder } from '../../components/MoonFinder';
-import { MoonStatus } from '../../components/MoonStatus';
+import { Tonight } from '../../components/Tonight';
+import { Fab, InkButton, Pill } from '../../components/ui';
+import { promptFor, replyTo } from '../../journal/prompts';
 import { DIAL_MAX, DIAL_MIN, NightDial } from '../../components/NightDial';
 import { PrintReveal } from '../../components/PrintReveal';
 import { MoonSlot, useMoonLook } from '../../moon/MoonStage';
@@ -20,7 +22,8 @@ import { useShake } from '../../moon/useShake';
 import { bondOf } from '../../nights/bond';
 import { useNights } from '../../nights/NightsProvider';
 import { useSlowPhone } from '../../moon/useSlowPhone';
-import { nightOf } from '../../sky/month';
+import { daysFromNewMoon, errandFor } from '../../sky/errands';
+import { monthOfNight, nightNumber, nightOf } from '../../sky/month';
 import { useProfile } from '../../profile/ProfileProvider';
 import { useChart } from '../../profile/useChart';
 import { calculateMoon } from '../../sky/local';
@@ -29,6 +32,8 @@ import { useSharedMoon } from '../../sky/MoonProvider';
 import { sunVector, trueTurn } from '../../sky/pose';
 import { rareNight } from '../../sky/rare';
 import { useEclipses } from '../../sky/useEclipses';
+import type { MoonState, Place, Source } from '../../sky/types';
+import { clockTime, dayTime } from '../../sky/when';
 import { colors, fonts } from '../../theme';
 import { dizzy, found, greeting, omen, otherNight, remark, sleepTalk, sleepyGreeting, sulk, tickled, woken } from '../../voice/lines';
 import { useVoice } from '../../voice/useVoice';
@@ -47,7 +52,12 @@ function Night({ userId }: { userId: string }) {
   const { signs } = useChart();
   const { answers } = useProfile();
   const { eclipses } = useEclipses();
-  const { nights, night, failed: nightsFailed } = useNights();
+  const { nights, night, failed: nightsFailed, tonight, months, changeTonight, setIntention } = useNights();
+  const month = useMemo(() => monthOfNight(night), [night]);
+  const intention = months[month.key]?.intention ?? null;
+  const errand = useMemo(() => errandFor({ moon, place, hasIntention: intention !== null, newMoonDays: daysFromNewMoon(moon) }), [moon, place, intention]);
+  const prompt = useMemo(() => promptFor(moon, intention !== null), [moon, intention]);
+  const [writing, setWriting] = useState(false);
   const bond = useMemo(() => bondOf(nights ?? [], night, userId), [nights, night, userId]);
   const rare = useMemo(
     () => rareNight(night, { latitude: place.lat, birthDate: answers?.birth_date, firstNight: bond.firstNight, eclipses }),
@@ -230,30 +240,62 @@ function Night({ userId }: { userId: string }) {
   const face = asleep && !chatting ? 'asleep' : (mood ?? (chat.thinking || gathering ? 'stern' : noticing ? 'wonder' : 'calm'));
   useMoonLook({ turn, gaze, speech, clock, sun, mood: face, lowQuality: slow }); // drawn by the stage, above all tabs
 
+  const onErrand = () => {
+    if (!errand.catch) setWriting(true);
+    else setFinding(true);
+  };
+
+  const keepLine = async (line: string) => {
+    const kept = await changeTonight({ line });
+    if (!kept) return false;
+    if (prompt.kind === 'intention' && !(await setIntention(month.key, line))) return false;
+    setWriting(false);
+    const reply = replyTo(prompt.kind, line, nightNumber(night, month));
+    setTimeout(() => say(reply.text, reply.mood), 350); // after the sheet has gone
+    return true;
+  };
+
+  const lit = `${Math.round(shown.illumination)}% lit`;
+  const where = shown.altitude >= 0 ? `${shown.compass} · ${Math.round(shown.altitude)}° up` : 'Under the world';
   return (
     <View style={styles.fill}>
-      <GestureDetector gesture={gesture}>
-        <View
-          style={styles.moon}
-          onLayout={onLayout}
-          accessible
-          accessibilityRole="imagebutton"
-          accessibilityHint={asleep ? 'The Moon is asleep under the world. Rub it, or shake the phone, to wake it.' : "The Moon notices you and speaks. Hold it for tonight's omen."}
-          onAccessibilityTap={notice}
-          accessibilityActions={[{ name: 'longpress', label: "Tonight's omen" }]}
-          onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && onOmen()}
-          accessibilityLabel={`The Moon, ${shown.phaseName}, ${Math.round(shown.illumination)} percent lit`}
-        >
-          <MoonSlot style={styles.slot}>
-            <PrintReveal />
-          </MoonSlot>
-        </View>
-      </GestureDetector>
-      {subtitle !== '' && (
-        <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(400)}>
-          <Text style={styles.subtitle} accessibilityLiveRegion="polite">{subtitle}</Text>
-        </Animated.View>
-      )}
+      <View style={styles.top}>
+        <Pill icon="pin" onPress={failed && !elsewhen ? refresh : undefined} label={failed ? 'No connection. Tap to try again.' : undefined}>
+          {statusOf(shown, source, place, loading, failed, elsewhen)}
+        </Pill>
+        {bond.streak >= 2 && !elsewhen && <Pill ink icon="fire" label={`${bond.streak} nights in a row`}>{bond.streak} nights</Pill>}
+      </View>
+      <View style={styles.moon}>
+        <GestureDetector gesture={gesture}>
+          <View
+            style={styles.fill}
+            onLayout={onLayout}
+            accessible
+            accessibilityRole="imagebutton"
+            accessibilityHint={asleep ? 'The Moon is asleep under the world. Rub it, or shake the phone, to wake it.' : "The Moon notices you and speaks. Hold it for tonight's omen."}
+            onAccessibilityTap={notice}
+            accessibilityActions={[{ name: 'longpress', label: "Tonight's omen" }]}
+            onAccessibilityAction={(e) => e.nativeEvent.actionName === 'longpress' && onOmen()}
+            accessibilityLabel={`The Moon, ${shown.phaseName}, ${Math.round(shown.illumination)} percent lit${asleep ? ', asleep' : ''}`}
+          >
+            <MoonSlot style={styles.slot}>
+              <PrintReveal />
+            </MoonSlot>
+          </View>
+        </GestureDetector>
+        {!chatting && !finding && !elsewhen && <Fab icon="ask" label="Ask the Moon" onPress={() => setChatting(true)} style={styles.fab} />}
+      </View>
+      <View style={styles.words}>
+        {subtitle !== '' ? (
+          <Animated.View key="say" entering={FadeIn.duration(220)} exiting={FadeOut.duration(400)}>
+            <Text style={styles.subtitle} accessibilityLiveRegion="polite">{subtitle}</Text>
+          </Animated.View>
+        ) : (
+          <Animated.View key="phase" entering={FadeIn.duration(400)}>
+            <Text style={styles.phase} accessibilityRole="header">{shown.phaseName}</Text>
+          </Animated.View>
+        )}
+      </View>
       {chatting ? (
         <Animated.View style={styles.chat} entering={FadeInDown.duration(320)}>
           <ChatSheet
@@ -272,35 +314,66 @@ function Night({ userId }: { userId: string }) {
         </Animated.View>
       ) : (
         <Animated.View entering={FadeIn.duration(300)}>
+          <View style={styles.pills}>
+            <Pill>{lit}</Pill>
+            <Pill>{`Day ${Math.floor(shown.ageDays)}`}</Pill>
+            <Pill>{where}</Pill>
+          </View>
           <NightDial offset={offset} now={base} marks={marks} onStep={setDays} onRest={rest} label={elsewhen ? `${Math.round(days)} nights from now` : 'Tonight'} />
-          <MoonStatus moon={shown} source={source} place={place} loading={loading} failed={failed} onRetry={refresh} elsewhen={elsewhen} />
-          {elsewhen ? (
-            <Animated.View key="back" entering={FadeIn.duration(220)}>
-              <Button label="Back to tonight" onPress={back} mark="←" />
-            </Animated.View>
-          ) : (
-            <Animated.View key="actions" style={styles.actions} entering={FadeIn.duration(220)}>
-              <View style={styles.ask}>
-                <Button label="Ask the Moon" onPress={() => setChatting(true)} mark="→" />
-              </View>
-              <View style={styles.find}>
-                <Button label="Find it" onPress={() => setFinding(true)} />
-              </View>
-            </Animated.View>
-          )}
+          <View style={styles.bottom}>
+            {elsewhen ? (
+              <Animated.View key="back" entering={FadeIn.duration(220)}>
+                <InkButton label="Back to tonight" onPress={back} />
+              </Animated.View>
+            ) : (
+              <Animated.View key="tonight" entering={FadeInDown.duration(320)}>
+                <Tonight
+                  errand={errand}
+                  caughtAt={tonight?.caught_at ?? null}
+                  skipped={tonight?.errand === 'skipped'}
+                  line={tonight?.line ?? null}
+                  linePrompt={prompt.short}
+                  onErrand={onErrand}
+                  onLine={() => setWriting(true)}
+                />
+              </Animated.View>
+            )}
+          </View>
         </Animated.View>
       )}
+      <LineSheet
+        visible={writing}
+        prompt={prompt}
+        initial={tonight?.line ?? null}
+        intention={intention}
+        night={nightNumber(night, month) + 1}
+        onClose={() => setWriting(false)}
+        onKeep={keepLine}
+      />
     </View>
   );
 }
 
+// The place pill: where the Moon is seen from, and how fresh it is.
+function statusOf(moon: MoonState, source: Source, place: Place, loading: boolean, failed: boolean, elsewhen: boolean): string {
+  if (elsewhen) return dayTime(moon.at);
+  if (failed && loading) return 'Trying again…';
+  if (failed && source === 'saved') return `Seen ${clockTime(moon.at)} · retry`;
+  if (failed) return `${place.name} · calculated · retry`;
+  if (source === 'live') return `${place.name} · live`;
+  return 'Aligning the instrument…';
+}
+
 const styles = StyleSheet.create({
   fill: { flex: 1, backgroundColor: colors.paper },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 6, gap: 8 },
   moon: { flex: 1, minHeight: 120 },
   slot: { flex: 1 },
-  subtitle: { color: colors.ink, fontFamily: fonts.body, fontSize: 27, lineHeight: 30, textAlign: 'center', paddingHorizontal: 18, paddingBottom: 10 },
+  fab: { position: 'absolute', right: 20, bottom: 4 },
+  words: { minHeight: 66, justifyContent: 'center' },
+  subtitle: { color: colors.ink, fontFamily: fonts.body, fontSize: 26, lineHeight: 29, textAlign: 'center', paddingHorizontal: 20, paddingBottom: 6 },
+  phase: { color: colors.ink, fontFamily: fonts.title, fontSize: 32, lineHeight: 36, textAlign: 'center' },
+  pills: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingHorizontal: 20, paddingBottom: 6, flexWrap: 'wrap' },
+  bottom: { paddingHorizontal: 20, paddingTop: 6, paddingBottom: 12 },
   chat: { flex: 1.1 },
-  actions: { flexDirection: 'row' },
-  ask: { flex: 1.6 },
-  find: { flex: 1, borderLeftWidth: 2, borderColor: colors.line },
 });
