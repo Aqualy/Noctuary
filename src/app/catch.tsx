@@ -8,12 +8,13 @@ import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, FadeIn, FadeInDown, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, FadeIn, FadeInDown, interpolateColor, useAnimatedStyle, useDerivedValue, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSession } from '../auth/SessionProvider';
 import { useSkyAim } from '../catch/useSkyAim';
 import { Icon, InkButton, OutlineButton, TextLink } from '../components/ui';
 import { MoonPrintCanvas } from '../moon/MoonPrintCanvas';
+import { useSlowPhone } from '../moon/useSlowPhone';
 import { useNights } from '../nights/NightsProvider';
 import { guidance } from '../sky/aim';
 import { compassOf, daysFromNewMoon, errandFor, planetAt } from '../sky/errands';
@@ -43,10 +44,12 @@ function Catch({ userId }: { userId: string }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
+  const slow = useSlowPhone();
   const { moon, place } = useSharedMoon();
   const { night, months, changeTonight } = useNights();
   const intention = months[monthOfNight(night).key]?.intention ?? null;
-  const errand = useMemo(() => errandFor({ moon, place, hasIntention: intention !== null, newMoonDays: daysFromNewMoon(moon) }), [moon, place, intention]);
+  // the errand as it was when the Catch opened: a refresh of the sky does not change the task halfway
+  const [errand] = useState(() => errandFor({ moon, place, hasIntention: intention !== null, newMoonDays: daysFromNewMoon(moon) }));
   const planet = useMemo(() => (errand.planet ? planetAt(errand.planet, place) : null), [errand.planet, place]);
 
   const [permission, requestPermission] = useCameraPermissions();
@@ -87,7 +90,14 @@ function Catch({ userId }: { userId: string }) {
     setSaved((await changeTonight({ caught_at: at.toISOString(), errand: errand.kind })) ? 'saved' : 'failed');
   }, [changeTonight, errand.kind]);
 
+  const done = useRef(false);
+  const later = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (later.current) clearTimeout(later.current);
+  }, []);
   const caught = useCallback(async () => {
+    if (done.current) return;
+    done.current = true;
     const at = new Date();
     setCaughtAt(at);
     setPhase('pull');
@@ -95,7 +105,7 @@ function Catch({ userId }: { userId: string }) {
     pull.value = withTiming(1, { duration: still ? 400 : PULL_MS, easing: Easing.in(Easing.cubic) });
     save(at);
     AsyncStorage.setItem(`omen:${userId}:${night}`, 'yes').catch(() => {});
-    setTimeout(async () => {
+    later.current = setTimeout(async () => {
       setPhase('omen');
       const line = omen(userId, night, false);
       await say(line.text, line.mood);
@@ -111,7 +121,10 @@ function Catch({ userId }: { userId: string }) {
       setInRing(inside);
       holdingSince.current = inside ? Date.now() : null;
       hold.value = inside ? withTiming(1, { duration: HOLD_MS }) : withTiming(0, { duration: 200 });
-      if (inside) Haptics.selectionAsync().catch(() => {});
+      if (inside) {
+        setWarm(true);
+        Haptics.selectionAsync().catch(() => {});
+      }
       return;
     }
     if (inside && holdingSince.current !== null) {
@@ -124,24 +137,38 @@ function Catch({ userId }: { userId: string }) {
   // he waits in the middle when there is no compass
   useEffect(() => {
     if (!trusting) return;
+    setWarm(true);
     aim.moonX.value = cx;
     aim.moonY.value = cy;
     aim.moonOn.value = 1;
     aim.arrow.value = { ...aim.arrow.value, on: 0 };
   }, [trusting, aim.moonX, aim.moonY, aim.moonOn, aim.arrow, cx, cy]);
 
-  const moonStyle = useAnimatedStyle(() => {
+  // Two Moons: a crisp small one in the sky, and the large one he becomes. The large one is made
+  // while you hold him in the ring, so it is ready (and drawn) before the rush; they cross-fade.
+  const [warm, setWarm] = useState(false);
+  const where2 = (p: number) => {
+    'worklet';
+    return { x: aim.moonX.value + (cx - aim.moonX.value) * p, y: aim.moonY.value + (restY - aim.moonY.value) * p, size: small + (big - small) * p };
+  };
+  const skyMoonStyle = useAnimatedStyle(() => {
     const p = pull.value;
-    const x = aim.moonX.value + (cx - aim.moonX.value) * p;
-    const y = aim.moonY.value + (restY - aim.moonY.value) * p;
-    const s = (small + (big - small) * p) / big;
+    const at = where2(p);
     return {
-      opacity: Math.max(aim.moonOn.value, p),
-      transform: [{ translateX: x - big / 2 }, { translateY: y - big / 2 }, { scale: s }],
+      opacity: Math.max(aim.moonOn.value, p > 0 ? 1 : 0) * (p < 0.75 ? 1 : 1 - (p - 0.75) / 0.25),
+      transform: [{ translateX: at.x - small / 2 }, { translateY: at.y - small / 2 }, { scale: at.size / small }],
+    };
+  });
+  const bigMoonStyle = useAnimatedStyle(() => {
+    const p = pull.value;
+    const at = where2(p);
+    return {
+      opacity: p < 0.6 ? 0 : Math.min(1, (p - 0.6) / 0.3),
+      transform: [{ translateX: at.x - big / 2 }, { translateY: at.y - big / 2 }, { scale: at.size / big }],
     };
   });
   const pictureStyle = useAnimatedStyle(() => ({ transform: [{ scale: still ? 1 : 1 + 1.4 * pull.value * pull.value }] }));
-  const paperStyle = useAnimatedStyle(() => ({ opacity: 0.9 * pull.value }));
+  const paperStyle = useAnimatedStyle(() => ({ opacity: pull.value }));
   const reticleStyle = useAnimatedStyle(() => ({ opacity: 1 - pull.value }));
   const arrowStyle = useAnimatedStyle(() => ({
     opacity: aim.arrow.value.on * (1 - pull.value),
@@ -154,7 +181,7 @@ function Catch({ userId }: { userId: string }) {
 
   // the ring prints itself while you hold
   const arc = useMemo(() => Skia.Path.Circle(cx, cy, ring), [cx, cy, ring]);
-  const glow = big * 0.62; // a soft paper halo, in the Moon's own (unscaled) size
+  const glow = small * 0.62; // a soft paper halo around the sky Moon
 
   // printed streaks closing in as you are pulled
   const streaks = useDerivedValue(() => {
@@ -173,6 +200,7 @@ function Catch({ userId }: { userId: string }) {
     return path.build();
   });
   const streakOpacity = useDerivedValue(() => Math.sin(pull.value * Math.PI));
+  const streakColor = useDerivedValue(() => interpolateColor(pull.value, [0.35, 0.65], [colors.paper, colors.ink]));
   const horizonP1 = useDerivedValue(() => vec(aim.horizon.value.x1, aim.horizon.value.y1));
   const horizonP2 = useDerivedValue(() => vec(aim.horizon.value.x2, aim.horizon.value.y2));
   const horizonOpacity = useDerivedValue(() => aim.horizon.value.on * (1 - pull.value) * 0.6);
@@ -203,10 +231,11 @@ function Catch({ userId }: { userId: string }) {
       <Animated.View style={[StyleSheet.absoluteFill, pictureStyle]}>
         {camera ? <CameraView style={StyleSheet.absoluteFill} facing="back" active={phase === 'find' || phase === 'pull'} /> : <View style={[StyleSheet.absoluteFill, styles.sky]} />}
       </Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.paper, paperStyle]} pointerEvents="none" />
 
       <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">
         {!camera && <Line p1={horizonP1} p2={horizonP2} color={colors.paper} strokeWidth={1.5} opacity={horizonOpacity} />}
-        <Path path={streaks} color={colors.paper} style="stroke" strokeWidth={3} strokeCap="round" opacity={streakOpacity} />
+        <Path path={streaks} color={streakColor} style="stroke" strokeWidth={3} strokeCap="round" opacity={streakOpacity} />
       </Canvas>
 
       <Animated.View style={[styles.planet, planetStyle]} pointerEvents="none">
@@ -221,16 +250,20 @@ function Catch({ userId }: { userId: string }) {
         </Canvas>
       </Animated.View>
 
-      <Animated.View style={[styles.moon, { width: big, height: big }, moonStyle]} pointerEvents="none">
-        <View style={[styles.glow, { width: glow * 2, height: glow * 2, borderRadius: glow, left: big / 2 - glow, top: big / 2 - glow }]} />
-        <MoonPrintCanvas turn={turn} gaze={gaze} speech={speech} sun={sun} mood={face} width={big} height={big} lowQuality clock={clock} />
+      <Animated.View style={[styles.moon, { width: small, height: small }, skyMoonStyle]} pointerEvents="none">
+        <View style={[styles.glow, { width: glow * 2, height: glow * 2, borderRadius: glow, left: small / 2 - glow, top: small / 2 - glow }]} />
+        <MoonPrintCanvas turn={turn} gaze={gaze} speech={speech} sun={sun} mood={face} width={small} height={small} clock={clock} />
       </Animated.View>
+      {warm && (
+        <Animated.View style={[styles.moon, { width: big, height: big }, bigMoonStyle]} pointerEvents="none">
+          <MoonPrintCanvas turn={turn} gaze={gaze} speech={speech} sun={sun} mood={face} width={big} height={big} lowQuality={slow} clock={clock} />
+        </Animated.View>
+      )}
 
       <Animated.View style={[styles.arrow, arrowStyle]} pointerEvents="none">
         <Icon name="chevron" size={30} color={colors.ink} />
       </Animated.View>
 
-      <Animated.View style={[StyleSheet.absoluteFill, styles.paper, paperStyle]} pointerEvents="none" />
 
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <Pressable style={styles.round} onPress={close} accessibilityRole="button" accessibilityLabel="Close" hitSlop={6}>
