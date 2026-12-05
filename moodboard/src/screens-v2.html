@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Noctuary v2: the same print, a modern feel (mock-ups)</title>
+<!--
+  Second round of mock-ups (5 December 2026): the lunar-month screens with a modern interface.
+  Kept: parchment, two-ink print Moon, Jersey 15 + Jacquard 24, ink colours, hairlines.
+  New: 8-pt grid with 20 px margins, slips of paper (rounded cards), one ink-filled main action per screen,
+  checklist for tonight, stat chips, floating tab bar with printed icons, sheets with a grabber,
+  full-screen camera, grouped settings list, printed switches.
+  Same real sky as v1: 20 December 2026, 21:00, Antwerp.
+  Render one phone with #moon, #line, #catch, #month or #you; no hash shows all five.
+-->
+<style>
+@font-face { font-family: Jersey; src: url(Jersey15.ttf); }
+@font-face { font-family: Jacquard; src: url(Jacquard24_400Regular.ttf); }
+:root { --paper:#ECE4CE; --slip:#E4DBC2; --band:#D5CCB2; --line:#BDB397; --ink:#26241E; --dim:#5C5543; --alarm:#8A2F1C; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #12140E; display: flex; gap: 44px; padding: 44px; align-items: flex-start; font-family: Jersey, monospace; color: var(--ink); }
+body.one { padding: 0; gap: 0; background: var(--paper); }
+.phone { width: 390px; height: 844px; background: var(--paper); position: relative; overflow: hidden; display: flex; flex-direction: column; flex: none; }
+body:not(.one) .phone { border-radius: 44px; box-shadow: 0 0 0 10px #0b0c08, 0 0 0 11px #2a2c22; }
+.status { height: 47px; flex: none; display: flex; justify-content: space-between; align-items: center; padding: 6px 30px 0 34px; font: 600 16px -apple-system, "Segoe UI", sans-serif; color: var(--ink); position: relative; z-index: 3; }
+.status.light { color: #fff; }
+.status i { font-style: normal; letter-spacing: 1px; font-size: 13px; }
+.home { position: absolute; bottom: 8px; left: 50%; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: var(--ink); z-index: 5; }
+.pad { padding: 0 20px; }
+svg.i { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* type */
+.h1 { font-family: Jacquard; font-size: 40px; line-height: 42px; }
+.h2 { font-family: Jacquard; font-size: 30px; line-height: 32px; }
+.eyebrow { font-size: 16px; color: var(--dim); letter-spacing: .6px; text-transform: uppercase; }
+.text { font-size: 21px; line-height: 25px; }
+.small { font-size: 17px; line-height: 20px; color: var(--dim); }
+.say { font-size: 26px; line-height: 29px; text-align: center; }
+
+/* pieces */
+.topbar { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 20px; flex: none; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 16px; font-size: 18px; background: var(--paper); white-space: nowrap; }
+.chip.ink { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chips { display: flex; gap: 8px; justify-content: center; }
+.slip { background: var(--slip); border: 1.5px solid var(--line); border-radius: 18px; }
+.primary { height: 56px; border-radius: 16px; background: var(--ink); color: var(--paper); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 24px; flex: none; }
+.secondary { height: 52px; border-radius: 16px; border: 2px solid var(--ink); display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; flex: none; }
+.tertiary { height: 44px; display: flex; align-items: center; justify-content: center; font-size: 20px; text-decoration: underline; text-underline-offset: 3px; color: var(--dim); }
+.check { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ink); flex: none; display: flex; align-items: center; justify-content: center; }
+.check.done { background: var(--ink); color: var(--paper); }
+.task { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 0 16px; }
+.task + .task { border-top: 1.5px solid var(--line); }
+.task .grow { flex: 1; }
+.task .t { font-size: 22px; line-height: 24px; }
+.task .t.done { text-decoration: line-through; color: var(--dim); }
+.chev { color: var(--dim); font-size: 22px; }
+.moon { position: relative; border-radius: 50%; overflow: hidden; flex: none; }
+.moon img, .stamp img { position: absolute; width: calc(100% / .86); height: calc(100% / .86); left: calc(-7% / .86); top: calc(-7% / .86); }
+.stamp { border-radius: 50%; overflow: hidden; position: absolute; }
+
+/* floating tab bar */
+.tabbar { position: absolute; left: 20px; right: 20px; bottom: 30px; height: 64px; border-radius: 32px; background: var(--band); border: 1.5px solid var(--line); display: flex; align-items: center; justify-content: space-around; padding: 0 8px; box-shadow: 0 6px 20px rgba(38, 36, 30, .16); z-index: 4; }
+.tabbar div { display: flex; flex-direction: column; align-items: center; gap: 1px; font-size: 15px; color: var(--dim); width: 96px; height: 52px; justify-content: center; border-radius: 26px; }
+.tabbar div.open { background: var(--paper); color: var(--ink); }
+.tabbar svg.i { width: 24px; height: 24px; }
+
+/* dial */
+.dial { height: 46px; position: relative; flex: none; }
+.dial svg { position: absolute; inset: 0; }
+
+/* sheet */
+.scrim { position: absolute; inset: 0; background: rgba(18, 20, 14, .38); z-index: 2; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--paper); border-radius: 26px 26px 0 0; z-index: 3; padding: 10px 20px 34px; box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 14px; }
+.field { border: 2px solid var(--ink); border-radius: 14px; padding: 12px 14px; font-size: 22px; line-height: 26px; min-height: 96px; background: #F3EDDB; }
+.caret { display: inline-block; width: 2px; height: 22px; background: var(--ink); vertical-align: -3px; }
+.kbd { position: absolute; left: 0; right: 0; bottom: 0; height: 291px; background: #D1D3D9; z-index: 4; display: grid; grid-template-rows: repeat(4, 1fr) 34px; padding: 8px 3px 0; gap: 10px; }
+.kbd div { display: flex; gap: 6px; justify-content: center; }
+.kbd span { background: #fff; border-radius: 5px; width: 33px; box-shadow: 0 1px 0 #898a8d; }
+
+/* segmented control */
+.seg { display: flex; background: var(--band); border-radius: 12px; padding: 3px; height: 40px; }
+.seg div { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 19px; color: var(--dim); border-radius: 10px; }
+.seg div.on { background: var(--paper); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+
+/* grouped list */
+.group { background: var(--slip); border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; }
+.rowi { display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 16px; font-size: 21px; }
+.rowi + .rowi { border-top: 1.5px solid var(--line); }
+.rowi .grow { flex: 1; }
+.rowi .val { color: var(--dim); font-size: 19px; }
+.switch { width: 52px; height: 30px; border-radius: 15px; border: 2px solid var(--ink); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); }
+.switch.on { background: var(--ink); }
+.switch.on::after { left: 25px; background: var(--paper); }
+.label { font-size: 16px; color: var(--dim); letter-spacing: .6px; text-transform: uppercase; padding: 0 6px 8px; }
+</style>
+</head>
+<body>
+
+<!-- printed icons, drawn once -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-ring" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="2.2 2.6"/><circle cx="12" cy="12" r="3.5"/></symbol>
+  <symbol id="i-you" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-4 4-6 7.5-6s6.3 2 7.5 6"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3.5 8.5h3.5l2-2.5h6l2 2.5h3.5v10.5h-17z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/><path d="M14 7l3.5 3.5"/></symbol>
+  <symbol id="i-ask" viewBox="0 0 24 24"><path d="M4.5 5.5h15v10h-8l-4.5 3.5v-3.5h-2.5z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4v13l-5-4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/></symbol>
+  <symbol id="i-mem" viewBox="0 0 24 24"><path d="M5 4.5h11l3 3v12H5z"/><path d="M8.5 10.5h7M8.5 14h7"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4.5H5v15h5"/><path d="M14 8l4 4-4 4M18 12H9"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12 21c-4 0-6.5-2.6-6.5-6 0-4 3.5-5.5 4-10 3 2 4 4 4 6 1-1 1.5-2 1.5-3 2 1.5 3.5 4 3.5 7 0 3.4-2.5 6-6.5 6z"/></symbol>
+</svg>
+
+<!-- 1. MOON ------------------------------------------------------------------------------>
+<section class="phone" id="moon">
+  <div class="status"><span>21:00</span><i>●●● ◔</i></div>
+  <div class="topbar">
+    <span class="chip"><svg class="i" style="width:18px;height:18px"><use href="#i-pin"/></svg>Antwerp · live</span>
+    <span class="chip ink"><svg class="i" style="width:18px;height:18px"><use href="#i-fire"/></svg>3 nights</span>
+  </div>
+  <div class="moon" style="width:258px;height:258px;margin:6px auto 10px"><img src="img/big.png"></div>
+  <p class="say pad">Three nights in a row, Lamplighter. I am high in the south.</p>
+  <div class="chips" style="margin:12px 0 6px"><span class="chip">85% lit</span><span class="chip">Day 11</span><span class="chip">S · 59° up</span></div>
+  <div class="dial"><svg id="dialsvg" width="390" height="46"></svg></div>
+  <div class="pad" style="margin-top:6px">
+    <div class="slip">
+      <div class="task" style="min-height:44px;padding-top:4px"><span class="eyebrow grow">Tonight</span><span class="small">0 of 2</span></div>
+      <div class="task"><span class="check"></span><div class="grow"><div class="t">Catch me in the sky</div><div class="small">South, 59° up · until 03:10</div></div><span class="chev">›</span></div>
+      <div class="task"><span class="check"></span><div class="grow"><div class="t">Write tonight's line</div><div class="small">One step taken?</div></div><span class="chev">›</span></div>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div class="open"><svg class="i"><use href="#i-moon"/></svg>Moon</div>
+    <div><svg class="i"><use href="#i-ring"/></svg>Month</div>
+    <div><svg class="i"><use href="#i-you"/></svg>You</div>
+  </div>
+  <div style="position:absolute;right:20px;top:300px;width:56px;height:56px;border-radius:28px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(0,0,0,.25);z-index:4"><svg class="i" style="width:26px;height:26px"><use href="#i-ask"/></svg></div>
+  <div class="home"></div>
+</section>
+
+<!-- 2. TONIGHT'S LINE (sheet over the Moon page) ------------------------------------------->
+<section class="phone" id="line">
+  <div class="status"><span>21:02</span><i>●●● ◔</i></div>
+  <div class="moon" style="width:200px;height:200px;margin:10px auto 0"><img src="img/big.png"></div>
+  <div class="scrim"></div>
+  <div class="sheet" style="bottom:291px;padding-bottom:16px">
+    <div class="grab"></div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <div class="moon" style="width:44px;height:44px"><img src="img/mid.png"></div>
+      <div style="flex:1"><div class="eyebrow">Waxing · night 11</div><div class="text">One step you took toward it?</div></div>
+      <svg class="i" style="color:var(--dim)"><use href="#i-x"/></svg>
+    </div>
+    <div class="field">Wrote the errands for the Moon<span class="caret"></span></div>
+    <div style="display:flex;justify-content:space-between;margin:6px 4px 12px" class="small"><span>Your intention: “one thing I would open every night”</span><span>30/200</span></div>
+    <div class="primary"><svg class="i"><use href="#i-tick"/></svg>Keep it</div>
+  </div>
+  <div class="kbd">
+    <div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div><span style="width:44px"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span style="width:44px"></span></div>
+    <div><span style="width:90px"></span><span style="width:190px"></span><span style="width:90px"></span></div>
+    <div></div>
+  </div>
+</section>
+
+<!-- 3. CATCH (full-screen camera) ---------------------------------------------------------->
+<section class="phone" id="catch" style="background:#0f1626">
+  <svg viewBox="0 0 390 844" width="390" height="844" style="position:absolute;inset:0">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1220"/><stop offset=".55" stop-color="#1c2a40"/><stop offset="1" stop-color="#3a4760"/></linearGradient>
+      <radialGradient id="glow"><stop offset="0" stop-color="#fffbe8" stop-opacity=".5"/><stop offset="1" stop-color="#fffbe8" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="390" height="844" fill="url(#sky)"/>
+    <g fill="#cdd6e6" opacity=".7"><circle cx="40" cy="140" r="1"/><circle cx="330" cy="110" r="1.2"/><circle cx="350" cy="300" r=".9"/><circle cx="60" cy="380" r="1"/><circle cx="250" cy="170" r=".8"/><circle cx="150" cy="90" r=".9"/></g>
+    <circle cx="150" cy="250" r="46" fill="url(#glow)"/><circle cx="150" cy="250" r="13" fill="#f7f2df"/>
+    <path d="M0 540 L40 540 L40 512 L66 494 L92 512 L92 530 L150 530 L150 492 L166 492 L166 478 L180 478 L180 530 L232 530 L262 502 L292 530 L292 516 L350 516 L350 542 L390 542 L390 844 L0 844Z" fill="#07090c"/>
+    <g stroke="#ECE4CE" fill="none" stroke-width="2">
+      <circle cx="195" cy="330" r="74" stroke-dasharray="3 6" opacity=".8"/>
+      <!-- hold progress: the ring prints itself as you hold still -->
+      <circle cx="195" cy="330" r="84" stroke-width="4" stroke-dasharray="330 528" transform="rotate(-90 195 330)"/>
+      <line x1="195" y1="234" x2="195" y2="262"/><line x1="195" y1="398" x2="195" y2="426"/>
+      <line x1="99" y1="330" x2="127" y2="330"/><line x1="263" y1="330" x2="291" y2="330"/>
+      <circle cx="195" cy="330" r="3" fill="#ECE4CE"/>
+      <circle cx="150" cy="250" r="24" stroke-width="2.5"/>
+      <path d="M190 321 L162 271" stroke-width="2.5"/><path d="M160 282 L161 270 L171 274" stroke-width="2.5"/>
+    </g>
+  </svg>
+  <div class="status light"><span>21:04</span><i>●●● ◔</i></div>
+  <div class="topbar" style="position:relative;z-index:3;margin-top:4px">
+    <span style="width:44px;height:44px;border-radius:22px;background:rgba(236,228,206,.92);display:flex;align-items:center;justify-content:center"><svg class="i"><use href="#i-x"/></svg></span>
+    <span class="chip" style="background:rgba(236,228,206,.92);border-color:transparent">Tonight's errand · Catch me</span>
+    <span style="width:44px"></span>
+  </div>
+  <div class="sheet" style="padding-bottom:40px">
+    <div class="grab"></div>
+    <p class="say" style="font-size:28px">A little higher. A little left.</p>
+    <p class="small" style="text-align:center;margin:4px 0 6px">Hold still on me for a moment</p>
+    <div class="dial" style="margin:0 -20px"><svg id="tape" width="390" height="46"></svg></div>
+    <div class="chips" style="margin:6px 0 16px"><span class="chip">Me: S · 59° up</span><span class="chip">You: 52° up · 6° right</span></div>
+    <div class="secondary"><svg class="i"><use href="#i-tick"/></svg>I see it with my own eyes</div>
+    <div class="tertiary">Not tonight</div>
+  </div>
+  <div class="home" style="background:var(--ink)"></div>
+</section>
+
+<!-- 4. MONTH -------------------------------------------------------------------------------->
+<section class="phone" id="month">
+  <div class="status"><span>21:00</span><i>●●● ◔</i></div>
+  <div class="pad" style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:4px">
+    <div><div class="eyebrow">From the new moon of 9 Dec</div><div class="h1">December</div></div>
+    <span class="chip">10 of 12 nights</span>
+  </div>
+  <div class="pad" style="margin-top:12px"><div class="seg"><div class="on">This month</div><div>Book</div></div></div>
+  <div id="ring" style="position:relative;height:330px;flex:none"></div>
+  <div class="pad">
+    <div class="slip" style="padding:14px 16px;display:flex;gap:14px">
+      <div class="moon" style="width:56px;height:56px"><img src="img/st3.png"></div>
+      <div style="flex:1">
+        <div class="eyebrow">Thu 17 Dec · first quarter · caught</div>
+        <div class="text" style="margin-top:4px">“Finished the dial. It ticks like a cricket.”</div>
+        <div class="small" style="margin-top:4px">The Moon: “A cricket that counts nights. Keep it.”</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px;overflow:hidden">
+      <span class="chip">✦ Mon 21 · longest night</span><span class="chip">✦ Thu 24 · closest full moon</span>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div><svg class="i"><use href="#i-moon"/></svg>Moon</div>
+    <div class="open"><svg class="i"><use href="#i-ring"/></svg>Month</div>
+    <div><svg class="i"><use href="#i-you"/></svg>You</div>
+  </div>
+  <div class="home"></div>
+</section>
+
+<!-- 5. YOU ----------------------------------------------------------------------------------->
+<section class="phone" id="you">
+  <div class="status"><span>21:00</span><i>●●● ◔</i></div>
+  <div class="pad" style="display:flex;align-items:center;gap:14px;margin-top:6px">
+    <div class="moon" style="width:64px;height:64px"><img src="img/mid.png"></div>
+    <div style="flex:1"><div class="h2">Sam</div><div class="small">12 nights met · 4 caught</div></div>
+  </div>
+  <div class="pad" style="margin-top:16px">
+    <div class="slip" style="display:flex;align-items:center;gap:12px;padding:10px 14px">
+      <svg id="wheel" width="128" height="128" style="flex:none"></svg>
+      <div style="flex:1">
+        <div class="text">Rising Leo</div><div class="text">Sun Pisces</div><div class="text">Moon Libra</div>
+        <div style="margin-top:6px;font-size:19px;text-decoration:underline;text-underline-offset:3px">Read my chart ›</div>
+      </div>
+    </div>
+    <div class="label" style="margin-top:18px">The Moon</div>
+    <div class="group">
+      <div class="rowi"><svg class="i"><use href="#i-bell"/></svg><span class="grow">Call me when I rise</span><span class="switch on"></span></div>
+      <div class="rowi"><svg class="i"><use href="#i-sound"/></svg><span class="grow">Voice</span><span class="switch on"></span></div>
+      <div class="rowi"><svg class="i"><use href="#i-mem"/></svg><span class="grow">What I remember</span><span class="val">2</span><span class="chev">›</span></div>
+      <div class="rowi"><svg class="i"><use href="#i-pin"/></svg><span class="grow">Where you look from</span><span class="val">Antwerp</span><span class="chev">›</span></div>
+    </div>
+    <div class="label" style="margin-top:18px">Account</div>
+    <div class="group">
+      <div class="rowi"><span class="grow">Birth details</span><span class="chev">›</span></div>
+      <div class="rowi" style="color:var(--alarm)"><svg class="i"><use href="#i-out"/></svg><span class="grow">Sign out</span></div>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div><svg class="i"><use href="#i-moon"/></svg>Moon</div>
+    <div><svg class="i"><use href="#i-ring"/></svg>Month</div>
+    <div class="open"><svg class="i"><use href="#i-you"/></svg>You</div>
+  </div>
+  <div class="home"></div>
+</section>
+
+<script>
+const show = location.hash.slice(1);
+if (show) { document.body.classList.add('one'); for (const s of document.querySelectorAll('.phone')) if (s.id !== show) s.remove(); }
+const NS = 'http://www.w3.org/2000/svg';
+const PLAIN = String.fromCharCode(0xfe0e); // text glyph, not emoji (as in ChartWheel.tsx)
+const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; parent?.appendChild(e); return e; };
+
+// Night dial, lighter: ticks fade towards the edges, the needle is a printed pin.
+const dial = document.getElementById('dialsvg');
+if (dial) {
+  for (let d = -8; d <= 8; d++) {
+    const x = 195 + d * 24, date = 20 + d, o = 1 - Math.abs(d) / 10;
+    el('line', { x1: x, y1: 4, x2: x, y2: d % 7 === 0 ? 20 : 13, stroke: '#5C5543', 'stroke-width': 2, opacity: o }, dial);
+    if (date === 17 || date === 24) el('text', { x, y: 38, 'text-anchor': 'middle', 'font-family': 'Jersey', 'font-size': 17, fill: '#26241E', opacity: o }, dial, date === 17 ? '◐' : '○');
+  }
+  el('rect', { x: 162, y: 22, width: 66, height: 22, rx: 11, fill: '#26241E' }, dial);
+  el('text', { x: 195, y: 38, 'text-anchor': 'middle', 'font-family': 'Jersey', 'font-size': 16, fill: '#ECE4CE' }, dial, 'Sun 20');
+  el('line', { x1: 195, y1: 0, x2: 195, y2: 22, stroke: '#26241E', 'stroke-width': 3 }, dial);
+}
+
+// Compass tape on the Catch sheet.
+const tape = document.getElementById('tape');
+if (tape) {
+  for (let d = -40; d <= 40; d += 5) {
+    const x = 195 + (d - 6) * 4.4, o = 1 - Math.abs(d - 6) / 60;
+    el('line', { x1: x, y1: 4, x2: x, y2: d % 15 === 0 ? 20 : 12, stroke: '#5C5543', 'stroke-width': 2, opacity: o }, tape);
+    if (d % 15 === 0) el('text', { x, y: 40, 'text-anchor': 'middle', 'font-family': 'Jersey', 'font-size': 16, fill: '#5C5543', opacity: o }, tape, d === 0 ? 'S' : (d > 0 ? '+' : '') + d + '°');
+  }
+  el('circle', { cx: 195 - 6 * 4.4, cy: 12, r: 7, fill: '#26241E' }, tape);
+  el('line', { x1: 195, y1: 0, x2: 195, y2: 28, stroke: '#26241E', 'stroke-width': 3 }, tape);
+}
+
+// Month ring: 30 nights from 9 Dec around the live Moon, clockwise from the top.
+const ring = document.getElementById('ring');
+if (ring) {
+  const cx = 195, cy = 165, R = 134, add = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); ring.appendChild(t.content.firstChild); };
+  add(`<div class="moon" style="position:absolute;left:${cx - 70}px;top:${cy - 70}px;width:140px;height:140px"><img src="img/mid.png"></div>`);
+  const stamps = [25, 55, 90, 125, 180, 235, 270, 305, 340];
+  const visited = new Set([0, 1, 3, 4, 5, 7, 8, 9, 10, 11]), caught = new Set([1, 4, 5, 8, 10]), written = new Set([0, 3, 4, 7, 8, 9, 10]);
+  const rare = new Set([12, 15, 18]), today = 11, picked = 8;
+  for (let k = 0; k < 30; k++) {
+    const a = -Math.PI / 2 + (k / 30) * Math.PI * 2, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R;
+    const e = (k * 12.19 + 2) % 360, near = stamps.reduce((b, s, i) => (Math.abs(s - e) < Math.abs(stamps[b] - e) ? i : b), 0);
+    const size = k === today ? 36 : 24;
+    if (visited.has(k)) {
+      const ringStyle = k === picked ? 'box-shadow:0 0 0 3px #ECE4CE,0 0 0 6px #26241E' : k === today ? 'box-shadow:0 0 0 2px #ECE4CE,0 0 0 4px #26241E' : caught.has(k) ? 'box-shadow:0 0 0 2px #ECE4CE,0 0 0 3.5px #5C5543' : '';
+      add(`<div class="stamp" style="left:${x - size / 2}px;top:${y - size / 2}px;width:${size}px;height:${size}px;${ringStyle}"><img src="img/st${near}.png"></div>`);
+    } else if (k < today) {
+      add(`<div style="position:absolute;left:${x - 4}px;top:${y - 4}px;width:8px;height:8px;border-radius:50%;background:#BDB397"></div>`);
+    } else {
+      const lit = (1 - Math.cos((e * Math.PI) / 180)) / 2;
+      add(`<div style="position:absolute;left:${x - 6}px;top:${y - 6}px;width:12px;height:12px;border-radius:50%;border:2px solid #5C5543;background:${lit > .5 ? '#5C5543' : 'transparent'}"></div>`);
+    }
+    const out = R + (k === today ? 28 : 21), mx = cx + Math.cos(a) * out, my = cy + Math.sin(a) * out;
+    if (written.has(k)) add(`<div style="position:absolute;left:${mx - 3}px;top:${my - 3}px;width:6px;height:6px;border-radius:50%;background:#26241E"></div>`);
+    if (rare.has(k)) add(`<div style="position:absolute;left:${mx - 9}px;top:${my - 10}px;font-size:18px">✦</div>`);
+  }
+  add(`<div style="position:absolute;left:${cx - 46}px;top:${cy + 78}px;width:92px;text-align:center;font-size:16px;color:#5C5543">tonight ↗</div>`);
+}
+
+// Small chart wheel for the You card.
+const wheel = document.getElementById('wheel');
+if (wheel) {
+  const cx = 64, cy = 64, signs = '♈♉♊♋♌♍♎♏♐♑♒♓';
+  el('circle', { cx, cy, r: 62, fill: 'none', stroke: '#26241E', 'stroke-width': 1.5 }, wheel);
+  el('circle', { cx, cy, r: 48, fill: 'none', stroke: '#26241E', 'stroke-width': 1.5 }, wheel);
+  for (let i = 0; i < 12; i++) {
+    const a = Math.PI + (i * Math.PI) / 6, b = a + Math.PI / 12;
+    el('line', { x1: cx + Math.cos(a) * 48, y1: cy - Math.sin(a) * 48, x2: cx + Math.cos(a) * 62, y2: cy - Math.sin(a) * 62, stroke: '#26241E', 'stroke-width': 1 }, wheel);
+    el('text', { x: cx + Math.cos(b) * 55, y: cy - Math.sin(b) * 55 + 4, 'text-anchor': 'middle', 'font-size': 10, fill: '#26241E', 'font-family': 'Segoe UI Symbol' }, wheel, signs[(i + 4) % 12] + PLAIN);
+  }
+  const t = document.createElementNS(NS, 'foreignObject'); t.setAttribute('x', 30); t.setAttribute('y', 30); t.setAttribute('width', 68); t.setAttribute('height', 68);
+  t.innerHTML = '<div xmlns="http://www.w3.org/1999/xhtml" class="moon" style="width:68px;height:68px"><img src="img/mid.png"/></div>';
+  wheel.appendChild(t);
+}
+</script>
+</body>
+</html>
